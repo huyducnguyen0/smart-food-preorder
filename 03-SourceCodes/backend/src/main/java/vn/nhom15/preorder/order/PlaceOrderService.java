@@ -114,7 +114,6 @@ public class PlaceOrderService {
                 command.requestId(),
                 OffsetDateTime.now(clock),
                 orderLines,
-                null,
                 null));
 
         // 9. Đọc lại để trả đúng những gì đã lưu.

@@ -54,15 +54,10 @@ public class KitchenPlanService {
             return shared.feasible() ? shared : KitchenPlanner.plan(intervals, slotMinutes, jobs, 100);
         }
 
-        /** Việc của một đơn đặt trước mới nhận lúc {@code slotStart}: làm trong [giờ nhận − H, giờ nhận]. */
+        /** Việc của một đơn đặt trước mới nhận lúc {@code slotStart}: hoàn tất trước khi khách đến. */
         public KitchenPlanner.Job preOrderJob(LocalDateTime slotStart, int points) {
             return new KitchenPlanner.Job(
-                    null,
-                    KitchenPlanner.Kind.PRE_ORDER,
-                    settings.earliestPreOrderStart(slotStart),
-                    slotStart,
-                    points,
-                    false);
+                    null, KitchenPlanner.Kind.PRE_ORDER, floor(now, slotMinutes), slotStart, points, false);
         }
 
         /** Việc của một đơn walk-in mới: làm từ bây giờ, xong trong khung nhận. */
@@ -133,7 +128,7 @@ public class KitchenPlanService {
 
     /** Lịch bếp của hôm nay tại thời điểm hiện tại, theo cấu hình đang lưu. */
     public Snapshot snapshot() {
-        return snapshot(settingsRepository.get(), Map.of());
+        return snapshot(settingsRepository.get(LocalDate.now(clock)), Map.of());
     }
 
     /**
@@ -150,9 +145,9 @@ public class KitchenPlanService {
         Map<LocalTime, TimeSlot> rows = slotRepository.findByDate(today).stream()
                 .collect(Collectors.toMap(TimeSlot::startTime, Function.identity()));
 
-        // Khoảng làm: từ (giờ mở cửa − H) để đơn của các khung đầu có thời gian làm trước, tới giờ đóng cửa.
+        // Công suất chỉ có trong ca bếp.
         List<KitchenPlanner.Interval> intervals = new ArrayList<>();
-        LocalDateTime first = floor(today.atTime(settings.openTime()).minusMinutes(settings.holdMinutes()), slot);
+        LocalDateTime first = today.atTime(settings.kitchenOpenTime());
         LocalDateTime close = today.atTime(settings.closeTime());
         for (LocalDateTime start = first; start.isBefore(close); start = start.plusMinutes(slot)) {
             LocalDateTime end = start.plusMinutes(slot);
@@ -178,30 +173,17 @@ public class KitchenPlanService {
 
         List<KitchenPlanner.Job> jobs = new ArrayList<>();
         for (OpenOrder order : slotRepository.findOrdersToCook(today, clock.getZone())) {
-            jobs.add(jobOf(order, settings, now, slot));
+            jobs.add(jobOf(order, now, slot));
         }
         return new Snapshot(settings, intervals, jobs, slotRepository.countPickupOrdersByStart(today), now, slot);
     }
 
-    private static KitchenPlanner.Job jobOf(OpenOrder order, StoreSettings settings, LocalDateTime now, int slot) {
-        LocalDateTime release;
-        LocalDateTime deadline;
-        KitchenPlanner.Kind kind;
-        if (order.walkIn()) {
-            kind = KitchenPlanner.Kind.WALK_IN;
-            release = floor(order.confirmedAt(), slot);
-            deadline = order.slotStart().plusMinutes(slot);
-        } else {
-            kind = KitchenPlanner.Kind.PRE_ORDER;
-            release = settings.earliestPreOrderStart(order.slotStart());
-            deadline = order.slotStart();
-        }
-        if (order.preparing()) {
-            // Bếp đang làm: coi như làm được ngay từ bây giờ.
-            release = floor(now, slot);
-        }
+    private static KitchenPlanner.Job jobOf(OpenOrder order, LocalDateTime now, int slot) {
+        LocalDateTime release = floor(order.confirmedAt(), slot);
+        LocalDateTime deadline = order.walkIn() ? order.slotStart().plusMinutes(slot) : order.slotStart();
+        KitchenPlanner.Kind kind = order.walkIn() ? KitchenPlanner.Kind.WALK_IN : KitchenPlanner.Kind.PRE_ORDER;
         boolean late = !deadline.isAfter(now);
-        return new KitchenPlanner.Job(order.id(), kind, release, deadline, order.points(), late);
+        return new KitchenPlanner.Job(order.id(), kind, release, deadline, order.points(), late, order.preparing());
     }
 
     static LocalDateTime floor(LocalDateTime time, int slotMinutes) {

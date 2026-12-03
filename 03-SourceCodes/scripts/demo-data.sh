@@ -103,7 +103,7 @@ place() { # place <phiên> <nhãn> <khung> <dòng...>
 }
 
 # Đơn đặt trước để ở trạng thái "chờ bếp" và "đã hủy" để demo luồng khách tự hủy; các trạng thái bếp, quầy dùng đơn
-# walk-in. Bếp bắt đầu đơn đặt trước trong cửa sổ làm (BR-21, BR-39).
+# walk-in. Bếp có thể bắt đầu đơn đặt trước sau khi xác nhận.
 # Điểm theo menu mẫu: Burger bò 5, Khoai tây chiên 2, Trà đào 0.
 echo "Khách đặt trước:"
 if place khach "Đơn A (chờ bếp)" "$SLOT1" "$(line 1 1 "$BURGER"),$(line 6 2 "$TEA")"; then
@@ -138,11 +138,12 @@ walk_in() {
   step "$label: ước tính khung" "$est" 200
   start=$(sed -nE 's/.*"start":"([^"]*)".*/\1/p' <<< "$(head -n 1 <<< "$est")")
   r=$(post quay /api/counter/walk-in \
-    "{\"requestId\":\"$(uuid)\",\"slotStart\":\"$start\",\"paymentMethod\":\"CASH\",\"lines\":[$lines]}")
+    "{\"requestId\":\"$(uuid)\",\"slotStart\":\"$start\",\"lines\":[$lines]}")
   step "$label: xác nhận" "$r" 201
   [ "$(status_of "$r")" = 201 ] || return 1
   id=$(field id "$(head -n 1 <<< "$r")")
   code=$(field pickupCode "$(head -n 1 <<< "$r")")
+  step "$label: ghi nhận đã thu tiền" "$(post quay "/api/counter/orders/$id/payment" '{"method":"CASH"}')" 200
   shift
   for action in "$@"; do
     case $action in
@@ -163,7 +164,7 @@ echo
 echo "Mã nhận | Nguồn | Trạng thái | Tài khoản khách"
 for row in "${summary[@]}"; do echo "$row" | sed 's/|/ | /g'; done
 echo
-echo "Đơn đặt trước đang chờ bếp: bấm \"Bắt đầu\" khi đến mốc hiển thị trên đơn."
+echo "Đơn đặt trước đang chờ bếp: bấm \"Bắt đầu\" khi bếp thực sự bắt đầu làm món."
 echo "Xem: khách ($BASE_URL/orders), bếp ($BASE_URL/kitchen), quầy ($BASE_URL/counter), quản lý ($BASE_URL/admin)."
 echo "Mật khẩu mọi tài khoản mẫu: $PASSWORD"
 if [ "$failures" -gt 0 ]; then

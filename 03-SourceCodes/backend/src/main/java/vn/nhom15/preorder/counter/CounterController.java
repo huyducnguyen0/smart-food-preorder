@@ -116,7 +116,9 @@ public class CounterController {
             result = walkInService.confirm(user.id(), command);
         } catch (ApiException e) {
             // Giao dịch đặt đã hủy; tính khung mới sau khi hủy để thấy đúng quota hiện tại.
-            if (e.code() == ErrorCode.SLOT_FULL) {
+            if (e.code() == ErrorCode.SLOT_FULL
+                    || e.code() == ErrorCode.SLOT_NOT_BOOKABLE
+                    || e.code() == ErrorCode.ORDER_TOO_LARGE) {
                 walkInService.nextSlotAfterFull(command.lines()).ifPresent(slot -> e.with("nextSlot", slot));
             }
             throw e;

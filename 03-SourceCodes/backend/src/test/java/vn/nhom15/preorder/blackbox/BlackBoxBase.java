@@ -94,14 +94,12 @@ abstract class BlackBoxBase {
     @BeforeEach
     void resetWorld() {
         Mockito.reset(orderRepository);
-        jdbc.execute("TRUNCATE order_lines, orders, time_slots RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE store_day_hours, order_lines, orders, time_slots RESTART IDENTITY CASCADE");
         jdbc.update("DELETE FROM user_accounts WHERE login_id LIKE 'bb-%'");
         jdbc.update("UPDATE user_accounts SET locked = (login_id = 'khoa@example.com')");
-        // Cấu hình tương đương mô hình quota cũ (làm trước tối đa 15 phút, đặt trước 100%, quầy không giới hạn): đơn
-        // nhận lúc S chỉ làm trong 15 phút ngay trước S, nên các ca của Sprint 1–3 về "khung còn bao nhiêu" giữ nguyên
-        // ý nghĩa. Ca của lịch bếp (PB-22) tự đặt cấu hình thật bằng useSprint4Settings().
+        // Bộ test từng chức năng dùng toàn bộ công suất cho đặt trước.
         jdbc.update("UPDATE store_settings SET open_time = '10:00', close_time = '21:00', default_quota_points = 20,"
-                + " hold_minutes = 15, preorder_share_percent = 100, pickup_limit_orders = 1000");
+                + " kitchen_open_time = '09:45', preorder_share_percent = 100, pickup_limit_orders = 1000");
         // Menu kiểm thử: giá, điểm, tình trạng theo bảng ở mục 2 của tài liệu test.
         // Món mẫu có mã 1–8 theo thứ tự chèn của R__seed_menu.sql; test quản lý món có thể đổi tên hoặc thêm món.
         String[][] menu = {
@@ -270,8 +268,8 @@ abstract class BlackBoxBase {
 
     /** Cấu hình mặc định của lịch bếp (PB-22): làm trước tối đa 45 phút, đặt trước 70%, quầy 8 đơn mỗi khung. */
     void useSprint4Settings() {
-        jdbc.update(
-                "UPDATE store_settings SET hold_minutes = 45, preorder_share_percent = 70, pickup_limit_orders = 8");
+        jdbc.update("UPDATE store_settings SET kitchen_open_time = '09:15', preorder_share_percent = 70,"
+                + " pickup_limit_orders = 8");
     }
 
     static final String PHANTOM = "bb-phantom@example.com";
@@ -348,6 +346,14 @@ abstract class BlackBoxBase {
     }
 
     /** Công suất bếp riêng của khoảng làm bắt đầu lúc {@code hhmm} (PB-22). */
+    void kitchenUnavailableBefore(String time) {
+        for (LocalTime start = LocalTime.of(11, 0);
+                start.isBefore(LocalTime.parse(time));
+                start = start.plusMinutes(15)) {
+            setCapacity(start.toString(), 0);
+        }
+    }
+
     void setCapacity(String hhmm, int capacity) {
         upsertSlot(LocalTime.parse(hhmm), "quota_override", capacity);
     }

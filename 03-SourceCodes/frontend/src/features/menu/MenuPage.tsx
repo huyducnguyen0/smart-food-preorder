@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { fetchMenu, fetchMenuItem, type MenuCategory, type MenuItem } from '../../api/menu'
+import {
+  fetchMenuWithPickup,
+  fetchMenuItem,
+  type MenuCategory,
+  type MenuItem,
+} from '../../api/menu'
 import { ApiError } from '../../api/client'
 import { messageOf } from '../../api/errorMessages'
 import { Alert } from '../../components/Alert'
@@ -13,7 +18,11 @@ import { useCart } from '../cart/useCart'
 type MenuState =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
-  | { kind: 'ready'; categories: MenuCategory[] }
+  | {
+      kind: 'ready'
+      categories: MenuCategory[]
+      earliestPickup: { start: string; end: string } | null
+    }
 
 function ItemRow({ item, onAdd }: { item: MenuItem; onAdd?: () => void }) {
   return (
@@ -60,8 +69,8 @@ export function MenuPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchMenu(controller.signal)
-      .then((categories) => setState({ kind: 'ready', categories }))
+    fetchMenuWithPickup(controller.signal)
+      .then((menu) => setState({ kind: 'ready', ...menu }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
         // UC-03 E1: báo lỗi và cho thử lại; không hiện dữ liệu cũ như dữ liệu hiện tại.
@@ -112,7 +121,13 @@ export function MenuPage() {
     <>
       <div className="hero">
         <strong>Đặt trước, đến là có</strong>
-        <span>Chọn giờ nhận, cửa hàng làm sẵn cho bạn.</span>
+        {state.kind === 'ready' && (
+          <span>
+            {state.earliestPickup
+              ? `Có thể nhận sớm nhất từ ${state.earliestPickup.start.slice(11, 16)}. Khung cụ thể tùy món và số lượng.`
+              : 'Hôm nay đã hết khung có thể đặt trước.'}
+          </span>
+        )}
       </div>
 
       {notice && (

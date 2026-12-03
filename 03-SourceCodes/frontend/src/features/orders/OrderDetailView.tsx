@@ -42,6 +42,11 @@ export function OrderDetailView({
         </span>
       </section>
 
+      {order.estimatedReadyAt && (order.status === 'CONFIRMED' || order.status === 'PREPARING') && (
+        <Alert kind="warning">
+          Bếp báo trễ. Món dự kiến sẵn sàng lúc {timeOf(order.estimatedReadyAt)}.
+        </Alert>
+      )}
       <h2 className="section-title">Món đã đặt</h2>
       <ul className="items">
         {order.lines.map((line) => (
@@ -72,6 +77,9 @@ export function OrderDetailView({
             ? `Cửa hàng đã hủy đơn. Lý do: ${order.cancelReason}`
             : 'Đơn đã được hủy.'}
         </Alert>
+      )}
+      {order.status === 'READY' && order.estimatedReadyAt && (
+        <p className="muted">Giờ bếp đã báo lại cho bạn là {timeOf(order.estimatedReadyAt)}.</p>
       )}
       {order.status === 'NO_SHOW' && (
         <Alert kind="warning">

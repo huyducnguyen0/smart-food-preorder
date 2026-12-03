@@ -42,16 +42,16 @@ class KitchenPlannerTest {
     }
 
     @Test
-    @DisplayName("Làm trước: 30 điểm cho khung nhận 12:00 xếp vào 11:15 (20) và 11:30 (10), khoảng 11:45 còn trống")
-    void preparesEarliestFirst() {
+    @DisplayName("Hẹn 12:00, bếp xếp 10 điểm lúc 11:30 và 20 điểm lúc 11:45")
+    void plansPreordersCloseToPickup() {
         KitchenPlanner.Result result = KitchenPlanner.plan(intervals(11, 4, 20), 15, List.of(pre(1, 12, 0, 30)), 100);
 
         assertThat(result.feasible()).isTrue();
         assertThat(result.plannedByInterval())
-                .containsEntry(at(11, 15), 20)
+                .containsEntry(at(11, 15), 0)
                 .containsEntry(at(11, 30), 10)
-                .containsEntry(at(11, 45), 0);
-        assertThat(result.firstIntervalByKey()).containsEntry(1L, at(11, 15));
+                .containsEntry(at(11, 45), 20);
+        assertThat(result.firstIntervalByKey()).containsEntry(1L, at(11, 30));
     }
 
     @Test
@@ -68,11 +68,11 @@ class KitchenPlannerTest {
     }
 
     @Test
-    @DisplayName("Không làm trước quá H: khoảng 11:00 nằm ngoài cửa sổ [11:15, 12:00] của đơn khung 12:00")
+    @DisplayName("Không xếp việc trước lúc được giao, gợi ý khoảng còn trống sát giờ nhận")
     void neverBeforeHoldWindow() {
         KitchenPlanner.Result result = KitchenPlanner.plan(intervals(11, 4, 20), 15, List.of(pre(1, 12, 0, 10)), 100);
 
-        assertThat(result.plannedByInterval()).containsEntry(at(11, 0), 0).containsEntry(at(11, 15), 10);
+        assertThat(result.plannedByInterval()).containsEntry(at(11, 0), 0).containsEntry(at(11, 45), 10);
     }
 
     @Test
@@ -90,14 +90,14 @@ class KitchenPlannerTest {
     }
 
     @Test
-    @DisplayName("Hạn sớm làm trước: đơn khung 11:30 được ưu tiên, đơn khung 12:00 lùi sang khoảng sau")
+    @DisplayName("Đơn hẹn 11:30 và đơn hẹn 12:00 đều được xếp kịp trước giờ nhận")
     void earliestDeadlineFirst() {
         List<Job> jobs = List.of(pre(1, 12, 0, 20), pre(2, 11, 30, 20));
 
         KitchenPlanner.Result result = KitchenPlanner.plan(intervals(10, 8, 20), 15, jobs, 100);
 
         assertThat(result.feasible()).isTrue();
-        assertThat(result.firstIntervalByKey()).containsEntry(2L, at(10, 45)).containsEntry(1L, at(11, 15));
+        assertThat(result.firstIntervalByKey()).containsEntry(2L, at(11, 15)).containsEntry(1L, at(11, 45));
     }
 
     @Test

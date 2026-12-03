@@ -31,9 +31,9 @@ Nhân viên bếp đã đăng nhập (UC-02).
 
 **UC-12.2 — Cập nhật tiến độ đơn**
 
-4. Nhân viên bếp: chọn "Bắt đầu" ở đơn `CONFIRMED` đã vào cửa sổ làm (BR-39). Thẻ đơn còn quá sớm hiển thị mốc được bắt đầu và khóa nút. Đơn đã bắt đầu thì khách không tự hủy được nữa (BR-23).
-5. Hệ thống: khóa dòng đơn, kiểm tra đơn đang `CONFIRMED` và đã được bắt đầu, rồi chuyển sang `PREPARING`, ghi thời điểm và người thực hiện. Đơn chuyển sang nhóm "Đang làm".
-6. Nhân viên bếp: khi làm xong cả đơn, chọn "Hoàn tất" ở đơn `PREPARING`.
+4. Nhân viên bếp: chọn "Bắt đầu" ở đơn `CONFIRMED` khi thực sự làm món. Đơn đã bắt đầu thì khách không tự hủy được nữa (BR-23).
+5. Hệ thống: khóa dòng đơn, kiểm tra đơn đang `CONFIRMED`, rồi chuyển sang `PREPARING`, ghi thời điểm và người thực hiện. Đơn chuyển sang nhóm "Đang làm".
+6. Nhân viên bếp: khi đủ món và có thể giao ngay, đánh dấu sẵn sàng ở đơn `PREPARING`.
 7. Hệ thống: kiểm tra đơn **đang** ở `PREPARING`, chuyển sang `READY`, ghi thời điểm và người thực hiện. Đơn rời hàng chờ bếp; khách thấy "Sẵn sàng nhận" ở UC-05; quầy thấy đơn ở danh sách bàn giao (UC-09, khi có).
 
 Cập nhật theo **cả đơn**, không theo từng món (BR-22).
@@ -44,7 +44,7 @@ Cập nhật theo **cả đơn**, không theo từng món (BR-22).
 - **E2 — Không phải nhân viên bếp** (bước 4–7): tài khoản vai trò khác gọi thao tác chuyển trạng thái. Hệ thống từ chối, không thay đổi đơn (BR-33, PB-13 AC3, NFR-03).
 - **E3 — Không tải được hàng chờ hoặc lỗi khi cập nhật** (bước 2, 5, 7): báo lỗi, cho thử lại; trạng thái đơn không đổi nếu cập nhật thất bại.
 - **E4 — Phiên đăng nhập hết hạn**: UC-02 E4.
-- **E5 — Đơn đặt trước còn quá sớm** (bước 5, BR-39): giữ nguyên đơn, trả `PREPARATION_TOO_EARLY` và mốc được bắt đầu.
+- Khi dự kiến trễ, bếp cập nhật giờ xong mới cho đơn đang chờ hoặc đang làm. Quầy và khách thấy giờ này khi trang đơn cập nhật.
 
 ## Postcondition
 - **Thành công (bước 5)**: đơn ở `PREPARING`, có thời điểm và người bắt đầu; quota vẫn giữ (BR-14).
@@ -53,7 +53,7 @@ Cập nhật theo **cả đơn**, không theo từng món (BR-22).
 
 ## Ghi chú và giới hạn
 - Không có thao tác hoàn tác (ví dụ `PREPARING → CONFIRMED` khi bấm nhầm) vì SRS B.5 không cho phép chuyển trạng thái khác. Bấm nhầm thì xử lý ngoài hệ thống. Người dùng xác nhận chấp nhận giới hạn này ngày 2026-10-11.
-- `prepareFrom` dùng để gợi ý và phân nhóm. `startAllowedFrom` là mốc sớm nhất được bắt đầu đơn đặt trước.
+- `prepareFrom` dùng để gợi ý và phân nhóm. Bếp chủ động thời điểm thực tế.
 - Bếp không thấy giá và trạng thái thanh toán (không cần cho việc chế biến).
 - Đơn `READY` không còn trong hàng chờ bếp; đơn bị hủy (Sprint sau) tự rời hàng chờ.
 

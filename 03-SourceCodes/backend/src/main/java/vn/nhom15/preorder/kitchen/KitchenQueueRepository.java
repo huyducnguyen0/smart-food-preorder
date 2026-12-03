@@ -50,7 +50,8 @@ public class KitchenQueueRepository {
 
         return jdbcTemplate.query(
                 """
-                        SELECT o.id, o.pickup_code, s.start_time, o.source, o.status, o.confirmed_at
+                        SELECT o.id, o.pickup_code, s.start_time, o.source, o.status, o.confirmed_at,
+                               o.estimated_ready_at
                         FROM orders o JOIN time_slots s ON s.id = o.time_slot_id
                         WHERE s.slot_date = ? AND o.status IN ('CONFIRMED', 'PREPARING')
                         ORDER BY s.start_time, o.confirmed_at, o.id
@@ -69,7 +70,7 @@ public class KitchenQueueRepository {
                                     rs.getObject("confirmed_at", OffsetDateTime.class),
                                     false,
                                     start.minusMinutes(prepWindowMinutes),
-                                    null,
+                                    rs.getObject("estimated_ready_at", LocalDateTime.class),
                                     List.copyOf(linesByOrder.getOrDefault(id, List.of()))));
                 },
                 day);

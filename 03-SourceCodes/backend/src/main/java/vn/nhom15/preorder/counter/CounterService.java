@@ -1,7 +1,6 @@
 package vn.nhom15.preorder.counter;
 
 import java.time.Clock;
-import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,10 +22,8 @@ public class CounterService {
 
     @Transactional(readOnly = true)
     public List<CounterOrder> listOpenOrders() {
-        // Khung bắt đầu trước hoặc đúng mốc này thì đã quá hạn nhận (giờ kết thúc + thời gian chờ ≤ bây giờ).
-        java.time.LocalDateTime noShowBefore = java.time.LocalDateTime.now(clock)
-                .minusMinutes(properties.slotMinutes())
-                .minusMinutes(properties.noShowGraceMinutes());
-        return repository.findOpenOrders(LocalDate.now(clock), properties.slotMinutes(), noShowBefore);
+        var now = java.time.LocalDateTime.now(clock);
+        return repository.findOpenOrders(
+                now.toLocalDate(), properties.slotMinutes(), now, properties.noShowGraceMinutes());
     }
 }

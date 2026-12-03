@@ -107,7 +107,7 @@ Tiền tố `/api`. JSON, tên trường camelCase. Giờ có ngày dạng ISO-8
 | `POST /api/counter/orders/{id}/payment` | `COUNTER`, `MANAGER` | UC-08 bước 3–4 | Ghi nhận `UNPAID → PAID` kèm phương thức |
 | `POST /api/counter/orders/{id}/handover` | `COUNTER`, `MANAGER` | UC-09 bước 4–5 | `READY → PICKED_UP` khi đúng mã và đã `PAID` |
 | `POST /api/counter/walk-in/estimate` | `COUNTER`, `MANAGER` | UC-07 bước 2–3 | Khung dự kiến sớm nhất (BR-18) và số tiền cần thu; chưa giữ quota |
-| `POST /api/counter/walk-in` | `COUNTER`, `MANAGER` | UC-07 bước 5–7 | Xác nhận đơn walk-in đã thu tiền; 201 mới, 200 khi gửi lại cùng `requestId` |
+| `POST /api/counter/walk-in` | `COUNTER`, `MANAGER` | UC-07 bước 5–7 | Giữ suất, tạo đơn walk-in chưa thu tiền; 201 mới, 200 khi gửi lại cùng `requestId` |
 | `POST /api/auth/register` | Công khai | UC-01 | Đăng ký khách, đăng nhập luôn; 201 + `CurrentUser` |
 | `GET /api/admin/menu` | `MANAGER` | UC-13 | Mọi món kể cả ngừng bán, có `workloadPoints`; danh sách nhóm |
 | `POST /api/admin/menu/items`, `PUT /api/admin/menu/items/{id}` | `MANAGER` | UC-13.1, 13.2 | Thêm, sửa món |
@@ -174,23 +174,27 @@ Chỉ có món đang bán; `available = false` là tạm hết. Không trả đi
 
 **`POST /api/counter/orders/{id}/handover`** với `{ "pickupCode": "K7M3QX" }` → 200 `{ "id": 41, "status": "PICKED_UP" }`. Mã so không phân biệt chữ hoa thường. Thiếu hoặc trống mã → 400; không có đơn → 404; đơn không ở `READY` (kể cả đã bàn giao) → 409 `INVALID_STATUS_TRANSITION` kèm `currentStatus`; sai mã → 409 `PICKUP_CODE_MISMATCH`; chưa thanh toán → 409 `ORDER_NOT_PAID`. Thứ tự kiểm tra: tồn tại, `READY`, mã, thanh toán.
 
-**Sprint 2.** `SLOT_FULL` của `POST /api/orders` kèm `alternatives`: tối đa 3 `SlotView` gợi ý (UC-18, BR-16). `SLOT_FULL` của `POST /api/counter/walk-in` kèm `nextSlot` (khung mới để báo lại khách, BR-19) nếu còn. `POST /api/counter/walk-in` nhận `{ requestId, slotStart, lines: [{menuItemId, quantity, unitPrice}], paymentMethod }`; ước tính nhận `{ lines }` cùng dạng dòng, trả `{ slot: {start, end}, totalAmount }`. Giữ quota (`QuotaService`) khóa chia sẻ dòng `store_settings`, đổi cấu hình khóa ghi, để BR-11 không bị chen ngang.
+**Sprint 2.** `SLOT_FULL` của `POST /api/orders` kèm `alternatives`: tối đa 3 `SlotView` gợi ý (UC-18, BR-16). `SLOT_FULL` của `POST /api/counter/walk-in` kèm `nextSlot` (khung mới để báo lại khách, BR-19) nếu còn. `POST /api/counter/walk-in` nhận `{ requestId, slotStart, lines: [{menuItemId, quantity, unitPrice}] }`; ước tính nhận `{ lines }` cùng dạng dòng, trả `{ slot: {start, end}, totalAmount }`. Giữ quota (`QuotaService`) khóa chia sẻ dòng `store_settings`, đổi cấu hình khóa ghi, để BR-11 không bị chen ngang.
 
 **Sprint 3.** `OrderDetail` có thêm `cancelReason` (null nếu chưa hủy hoặc khách tự hủy). `CounterOrder` có thêm `overdue` (đơn `READY` đã qua giờ kết thúc khung + `app.ordering.no-show-grace-minutes`, mặc định 30). Hủy và no-show nằm ở `OrderCancellationService` (module `order`): khóa dòng đơn `FOR UPDATE`, kiểm tra quy tắc, đổi trạng thái, gọi `QuotaService.release` trong cùng giao dịch; `release` trừ `held_points` bằng câu `UPDATE … WHERE held_points >= ?`, không đủ thì ném lỗi để giao dịch hủy. Tài khoản nhân viên ở `StaffAccountService` (module `auth`, dùng lại kiểm tra định danh của đăng ký). Bảng theo dõi ở module mới `report`, chỉ đọc. `StaffAccount`: `id`, `loginId`, `displayName`, `role`, `locked`. `Dashboard`: `date`, `slots` (như `AdminSlot`), `activeOrders` (`id`, `pickupCode`, `slotStart`, `status`, `source`, `late`), `stats` (`preOrders`, `walkIns`, `pickedUp`, `cancelled`, `noShow`, `lateNow`, `heldPoints`, `quotaPoints`, `quotaUsagePercent`).
 
 **Sửa sau review (2026-10-31).** `CounterOrder` có thêm `stale` (đơn chưa kết thúc của ngày đã qua; `GET /api/counter/orders` trả cả các đơn này, đứng đầu). `KitchenOrder` có thêm `prepareFrom` (thời điểm đơn vào nhóm cần chuẩn bị; bếp vẫn làm trước được). `OrderDetail` có thêm `cancelDeadline` (hạn khách tự hủy). `Dashboard.stats` có thêm `staleOpen`. `CANCEL_NOT_ALLOWED` kèm `reason` = `PAID` hoặc `PREPARATION_WINDOW`. Bộ lọc `LockedAccountFilter` (sau `SecurityContextHolderFilter`) hỏi `AuthService.isBlocked` ở mỗi yêu cầu đã đăng nhập; tài khoản bị khóa thì hủy phiên, trả 401 `UNAUTHENTICATED`. Kiểm tra khung hợp lệ (`checkBookable`, `checkWalkInSlot`) lấy khóa chia sẻ `store_settings` **trước** khi đọc giờ mở cửa, nên đổi giờ cùng lúc không lọt đơn ngoài giờ (BR-11).
 
 **Sprint 4 — lịch bếp (2026-10-31, PB-22).** Thêm vào module `slot`:
-- `KitchenPlanner`: hàm thuần (không đọc database) xếp các đơn vào khoảng làm 15 phút theo hạn sớm làm trước, làm sớm nhất có thể; trả lịch có kịp hay không, điểm dự kiến làm mỗi khoảng và khoảng bắt đầu của từng đơn. Test riêng bằng `KitchenPlannerTest`.
+- `KitchenPlanner`: hàm thuần (không đọc database) xếp các đơn vào khoảng làm 15 phút theo hạn và trạng thái, xếp đơn đặt trước sát giờ nhận; trả lịch có kịp hay không, điểm dự kiến làm mỗi khoảng và khoảng bắt đầu của từng đơn. Test riêng bằng `KitchenPlannerTest`.
 - `KitchenPlanService`: dựng ảnh chụp lịch hôm nay (`Snapshot`) từ cấu hình, công suất riêng và các đơn `CONFIRMED`/`PREPARING`; dùng chung cho đặt đơn, walk-in, danh sách khung, màn quản lý và hàng chờ bếp.
 - `QuotaService.reserve(date, start, lines, walkIn)`: khóa chia sẻ `store_settings` → khóa lịch bếp của ngày → kiểm tra giới hạn quầy → đơn quá lớn → bếp còn kịp (Class Design mục 3).
 
-API: `AdminDay` thêm `holdMinutes`, `preOrderSharePercent`, `pickupLimitOrders`; `AdminSlot` thêm `plannedPoints` (điểm bếp dự kiến làm trong khoảng) và `pickupOrders` (số đơn nhận trong khung). `PUT /api/admin/settings` nhận ba thông số cấu hình, bỏ qua trường nào thì giữ giá trị cũ.
+API: `AdminDay` trả `kitchenOpenTime`, `preOrderSharePercent`, `pickupLimitOrders`; `AdminSlot` thêm `plannedPoints` (điểm bếp dự kiến làm trong khoảng) và `pickupOrders` (số đơn nhận trong khung). `PUT /api/admin/settings` nhận ba thông số cấu hình, bỏ qua trường nào thì giữ giá trị cũ.
 
-Khi hoàn thiện v1, `Snapshot.fits` dùng cùng một lịch cho cả hai kênh theo BR-40. `KitchenOrder.prepareFrom` là giờ gợi ý theo BR-21, còn `startAllowedFrom` là mốc bắt đầu theo BR-39 (null cho walk-in). API bắt đầu có thể trả 409 `PREPARATION_TOO_EARLY` kèm mốc. `Dashboard.stats.quotaUsagePercent` = `plannedPoints / remainingCapacityPoints × 100`, làm tròn. `heldPoints` và `quotaPoints` giữ nghĩa tổng điểm đã giữ tại quầy và tổng công suất các khoảng trong giờ mở cửa.
+Khi hoàn thiện v1, `Snapshot.fits` dùng cùng một lịch cho cả hai kênh theo BR-40. `KitchenOrder.prepareFrom` là giờ gợi ý theo BR-21. Bếp được bắt đầu sau khi xác nhận đơn. `Dashboard.stats.quotaUsagePercent` = `plannedPoints / remainingCapacityPoints × 100`, làm tròn. `heldPoints` và `quotaPoints` giữ nghĩa tổng điểm đã giữ tại quầy và tổng công suất các khoảng trong giờ mở cửa.
 
 ## Triển khai public
 
 `compose.prod.yaml` chỉ publish Caddy ra host. Caddy kết thúc TLS, đặt thông tin IP và HTTPS rồi chuyển yêu cầu tới nginx. nginx nối mạng `edge` với mạng ứng dụng để chuyển `/api` tới Spring Boot. Spring Boot chỉ nhận kết nối trong mạng ứng dụng, dùng thông tin HTTPS đã chuyển qua proxy và đặt cờ `Secure` cho cookie phiên. Frontend gọi API cùng origin để giữ luồng session và CSRF.
 
 nginx giới hạn `POST /api/auth/login` theo IP đầu vào từ Caddy. Khi vượt ngưỡng, nginx trả 429 với `code=LOGIN_RATE_LIMITED` và `Retry-After`, giao diện hiện thông báo chờ. Cấu hình public chỉ nạp các migration cấu trúc và xác lập quản lý đầu tiên trên database mới. [Hướng dẫn vận hành](../../../03-SourceCodes/README.md#chạy-cấu-hình-public-bằng-caddy)
+
+### Luồng nhận món cập nhật ngày 2026-12-03
+
+`GET /api/menu` trả thêm `earliestPickup` cho một phần món đang bán có tải bếp thấp nhất. Khi có giỏ, `/api/slots` tính theo toàn bộ món và số phần. Xác nhận đơn kiểm tra lại dưới khóa lịch ngày. `GET/PUT /api/admin/hours/{date}` đọc hoặc đặt giờ riêng cho ngày đó. `PUT /api/kitchen/orders/{id}/estimate` nhận `estimatedReadyAt` theo giờ cửa hàng và trả 204. Trang đơn, hàng chờ bếp và quầy đọc cùng giá trị. Giờ dự kiến mới không đổi khung khách đã chọn.

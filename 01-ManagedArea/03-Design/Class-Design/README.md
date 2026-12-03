@@ -68,12 +68,12 @@ Ký hiệu: `+` public, `-` private, `~` dùng trong package (để test), gạc
 4. `slotRepository.ensureExists(date, start)`: bảo đảm khung có dòng.
 5. `kitchenPlanService.snapshot()`: đọc cấu hình, công suất riêng, các đơn `CONFIRMED`/`PREPARING` và số đơn mỗi khung nhận **sau khi đã có khóa**, nên thấy mọi đơn vừa được nhận trước đó.
 6. `pickupHasRoom(start)` sai → `SLOT_FULL`, `reason` = `PICKUP_LIMIT` (BR-41).
-7. Dựng việc của đơn: đặt trước làm trong [S − H, S] (`preOrderJob`); walk-in làm từ khoảng hiện tại tới S + 15 (`walkInJob`) (BR-39).
+7. Dựng việc của đơn: đặt trước làm từ lúc xác nhận trong ca bếp và xong trước S (`preOrderJob`); walk-in làm từ khoảng hiện tại tới S + 15 (`walkInJob`) (BR-39).
 8. `tooLargeEvenWhenEmpty(job)` → `ORDER_TOO_LARGE` (BR-12).
 9. `fits(job)` sai → `SLOT_FULL`, `reason` = `KITCHEN`. `fits` xếp hai kênh cùng lịch, vừa áp dụng công suất tổng vừa giới hạn phần đặt trước. Nếu các đơn đã nhận cần vượt X%, chỉ xét walk-in bằng phần công suất tổng còn lại (BR-40).
 10. `points > 0` thì `addHeld(slotId, points)` (thống kê), trả `QuotaReservation(slotId, points)`.
 
-**`KitchenPlanner.plan(intervals, intervalMinutes, jobs, sharePercent)`.** Sắp việc: đơn trễ (hạn đã qua) trước, rồi theo hạn, rồi theo lúc được bắt đầu. Với từng việc, đổ điểm vào các khoảng còn trống từ khoảng sớm nhất được phép tới trước hạn. Còn thừa điểm thì lịch không kịp (`feasible = false`), trừ đơn trễ: đơn trễ được xếp vào chỗ trống sớm nhất còn lại nhưng không làm lịch thất bại (bếp vẫn phải làm cho xong). Khoảng hiện tại chỉ còn phần công suất tương ứng thời gian còn lại. Cách xếp này đơn giản, không tối ưu tuyệt đối; nó không bao giờ xếp vượt công suất.
+**`KitchenPlanner.plan(intervals, intervalMinutes, jobs, sharePercent)`.** Ưu tiên đơn trễ và đang làm, rồi sắp theo hạn. Đặt trước xếp vào khoảng còn công suất sát giờ nhận, đơn đang làm và khách tại quầy được xếp sớm. Còn thừa điểm thì lịch không kịp (`feasible = false`), trừ đơn trễ: đơn trễ được xếp vào chỗ trống sớm nhất còn lại nhưng không làm lịch thất bại (bếp vẫn phải làm cho xong). Khoảng hiện tại chỉ còn phần công suất tương ứng thời gian còn lại. Cách xếp này đơn giản, không tối ưu tuyệt đối; nó không bao giờ xếp vượt công suất.
 
 **Vì sao khóa lịch bếp theo ngày (NFR-01).** Lịch bếp là điều kiện trên **nhiều dòng** (một đơn mới có thể đẩy đơn khác sang khoảng khác), nên câu `UPDATE` có điều kiện trên một dòng khung như trước Sprint 4 không đủ. Khóa theo ngày làm các lần nhận đơn trong ngày xếp hàng; mỗi lần chỉ mất vài mili giây vì lịch một ngày có vài chục khoảng và vài trăm đơn. Cái giá: hai khách đặt cùng lúc phải chờ nhau một chút; chấp nhận được với một cửa hàng (đo ở NFR-04). Hủy đơn, bếp bắt đầu, bàn giao không lấy khóa này: chúng chỉ làm lịch nhẹ đi.
 

@@ -3,6 +3,7 @@ import { ApiError } from '../../api/client'
 import { messageOf } from '../../api/errorMessages'
 import {
   completeOrder,
+  reportEstimate,
   fetchKitchenQueue,
   startOrder,
   type KitchenOrder,
@@ -26,19 +27,17 @@ function OrderCard({
   action,
   emphasis,
   busy,
-  serverTime,
+  onEstimate,
   onAction,
 }: {
   order: KitchenOrder
   action: Action
   emphasis: boolean
   busy: boolean
-  serverTime: string
+  onEstimate: (order: KitchenOrder, time: string) => void
   onAction: (order: KitchenOrder, action: Action) => void
 }) {
-  const { startAllowedFrom } = order
-  const tooEarly =
-    action === 'start' && startAllowedFrom !== null && serverTime.slice(0, 16) < startAllowedFrom
+  const [estimate, setEstimate] = useState('')
   return (
     <li className={`k-card${order.late ? ' late' : ''}`}>
       <div className="k-card-head">
@@ -55,21 +54,40 @@ function OrderCard({
         ))}
       </ul>
       <span className="k-confirmed">Xác nhận {timeOf(order.confirmedAt)}</span>
-      {!emphasis && action === 'start' && (
-        <span className="k-wait">
-          {tooEarly
-            ? `Có thể bắt đầu từ ${timeOf(startAllowedFrom)}`
-            : `Theo lịch bếp: làm từ ${timeOf(order.prepareFrom)}`}
-        </span>
+      {action === 'start' && (
+        <span className="k-wait">Theo lịch bếp: làm từ {timeOf(order.prepareFrom)}</span>
       )}
+      {order.estimatedReadyAt && <p>Bếp dự kiến xong lúc {timeOf(order.estimatedReadyAt)}</p>}
+      <details>
+        <summary>Báo giờ món xong nếu trễ</summary>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            onEstimate(order, estimate)
+          }}
+        >
+          <label>
+            Giờ dự kiến{' '}
+            <input
+              type="time"
+              required
+              value={estimate}
+              onChange={(event) => setEstimate(event.target.value)}
+            />
+          </label>
+          <button className="btn" disabled={busy || !estimate}>
+            Báo khách và quầy
+          </button>
+        </form>
+      </details>
       <button
         type="button"
         className={`btn k-action${emphasis ? ' btn-primary' : ''}`}
-        disabled={busy || tooEarly}
+        disabled={busy}
         aria-label={`${action === 'start' ? 'Bắt đầu' : 'Hoàn tất'} đơn ${order.pickupCode}`}
         onClick={() => onAction(order, action)}
       >
-        {action === 'start' ? 'Bắt đầu' : 'Hoàn tất'}
+        {action === 'start' ? 'Bắt đầu' : 'Đã đủ món, sẵn sàng giao'}
       </button>
     </li>
   )
@@ -81,7 +99,7 @@ function Column({
   action,
   emphasis,
   busyId,
-  serverTime,
+  onEstimate,
   onAction,
 }: {
   title: string
@@ -89,7 +107,7 @@ function Column({
   action: Action
   emphasis: boolean
   busyId: number | null
-  serverTime: string
+  onEstimate: (order: KitchenOrder, time: string) => void
   onAction: (order: KitchenOrder, action: Action) => void
 }) {
   return (
@@ -105,7 +123,7 @@ function Column({
             action={action}
             emphasis={emphasis}
             busy={busyId !== null}
-            serverTime={serverTime}
+            onEstimate={onEstimate}
             onAction={onAction}
           />
         ))}
@@ -116,7 +134,7 @@ function Column({
 
 /**
  * UC-12.1 Hàng chờ bếp: đơn hôm nay chia ba nhóm Đang làm, Cần chuẩn bị, Sắp tới; đơn trễ có nhãn đỏ. Tự tải lại mỗi 30
- * giây và có nút "Tải lại". Bếp bấm "Bắt đầu" khi đơn vào cửa sổ làm (BR-21, BR-39) và "Hoàn tất" ở đơn đang làm
+ * giây và có nút "Tải lại". Bếp bấm "Bắt đầu" khi thực sự làm đơn (BR-21, BR-39) và "Hoàn tất" ở đơn đang làm
  * (UC-12.2). Đơn đổi trạng thái ở nơi khác thì báo và làm mới (E1).
  */
 export function KitchenPage() {
@@ -174,6 +192,19 @@ export function KitchenPage() {
     [reload],
   )
 
+  async function handleEstimate(order: KitchenOrder, time: string) {
+    setBusyId(order.id)
+    setActionError(null)
+    try {
+      await reportEstimate(order.id, order.slotStart.slice(0, 10) + 'T' + time)
+      reload()
+    } catch (error) {
+      setActionError(error instanceof ApiError ? error.message : messageOf(error))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   const queue = state.kind === 'ready' ? state.queue : state.kind === 'error' ? state.queue : null
   const empty =
     queue !== null && queue.preparing.length + queue.dueSoon.length + queue.upcoming.length === 0
@@ -216,7 +247,7 @@ export function KitchenPage() {
             action="complete"
             emphasis
             busyId={busyId}
-            serverTime={queue.serverTime}
+            onEstimate={handleEstimate}
             onAction={handleAction}
           />
           <Column
@@ -225,7 +256,7 @@ export function KitchenPage() {
             action="start"
             emphasis
             busyId={busyId}
-            serverTime={queue.serverTime}
+            onEstimate={handleEstimate}
             onAction={handleAction}
           />
           <Column
@@ -234,7 +265,7 @@ export function KitchenPage() {
             action="start"
             emphasis={false}
             busyId={busyId}
-            serverTime={queue.serverTime}
+            onEstimate={handleEstimate}
             onAction={handleAction}
           />
         </div>

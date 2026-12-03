@@ -18,6 +18,7 @@ import vn.nhom15.preorder.auth.AuthService;
 import vn.nhom15.preorder.common.ApiException;
 import vn.nhom15.preorder.common.ErrorCode;
 import vn.nhom15.preorder.config.SecurityConfig;
+import vn.nhom15.preorder.slot.SlotAvailabilityService;
 
 /** Lớp web của UC-03: công khai, JSON đúng hợp đồng API, không lộ điểm công việc. */
 @WebMvcTest(MenuController.class)
@@ -33,6 +34,9 @@ class MenuControllerTest {
 
     @MockitoBean
     private MenuService menuService;
+
+    @MockitoBean
+    private SlotAvailabilityService availability;
 
     private static MenuItem item(long id, String name, boolean available) {
         return new MenuItem(id, 1, name, null, null, 45000, 5, available, false);

@@ -74,7 +74,7 @@ Món đặt được khi `available AND NOT discontinued`. Không có thao tác 
 | `open_time` | time | NOT NULL | Giờ mở cửa (BR-06) |
 | `close_time` | time | NOT NULL, CHECK `open_time < close_time` | Giờ đóng cửa. Khung cuối kết thúc không muộn hơn giờ này |
 | `default_quota_points` | integer | NOT NULL, CHECK ≥ 0 | Từ Sprint 4: **công suất bếp** mặc định mỗi khoảng làm 15 phút (BR-07). Trước đó: quota mặc định mỗi khung |
-| `hold_minutes` | integer | NOT NULL, mặc định 45, CHECK > 0 | Làm trước tối đa bao lâu so với giờ nhận (BR-39); service yêu cầu ≥ độ dài khung (15 phút) |
+| `kitchen_open_time` | time | NOT NULL, ≤ open_time | Giờ bắt đầu ca bếp mặc định |
 | `preorder_share_percent` | integer | NOT NULL, mặc định 70, CHECK 0–100 | Phần công suất mỗi khoảng làm cho đơn đặt trước (BR-40) |
 | `pickup_limit_orders` | integer | NOT NULL, mặc định 8, CHECK ≥ 1 | Số đơn tối đa mỗi khung nhận (BR-41) |
 | `updated_at` | timestamptz | NOT NULL | |
@@ -217,3 +217,6 @@ PlantUML, kiểu chung ở `../_style.iuml`; cách render như [Analysis Model](
 - T-10: tên record và repository theo bảng; câu SQL giữ quota và khóa ở Class Design mục 3.
 - T-12, T-15, T-16, T-18: migration theo mục 5.
 - T-16, T-24: bất biến ở mục 3 là điều kiện cần kiểm trong test.
+
+
+**Migration V13.** Bảng `store_day_hours` có khóa chính `service_date`, lưu giờ bếp vào ca và giờ mở/đóng quầy của từng ngày. Ngày chưa có dòng dùng giờ mặc định. Với cửa hàng đã hoạt động, V13 lấy giờ mở quầy trừ thời gian làm trước cũ, làm tròn xuống mốc 15 phút và giới hạn từ 00:00 để giữ ca đầu ngày. `orders.estimated_ready_at` lưu giờ địa phương dự kiến xong do bếp nhập, ban đầu là NULL. Đơn mới ở cả hai kênh bắt đầu chưa thanh toán.

@@ -27,7 +27,9 @@ const menu: MenuCategory[] = [{ id: 1, name: 'Burger', items: [burger] }]
 
 describe('MenuPage — thêm vào giỏ (UC-04.1)', () => {
   beforeEach(() => {
-    vi.mocked(menuApi.fetchMenu).mockReset().mockResolvedValue(menu)
+    vi.mocked(menuApi.fetchMenuWithPickup)
+      .mockReset()
+      .mockResolvedValue({ categories: menu, earliestPickup: null })
     vi.mocked(menuApi.fetchMenuItem).mockReset().mockResolvedValue(burger)
   })
 
@@ -71,7 +73,7 @@ describe('MenuPage — thêm vào giỏ (UC-04.1)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Burger bò vừa tạm hết')
     expect(loadCart(customer.id)).toEqual([])
     expect(screen.queryByRole('link', { name: 'Xem giỏ' })).not.toBeInTheDocument()
-    expect(menuApi.fetchMenu).toHaveBeenCalledTimes(2)
+    expect(menuApi.fetchMenuWithPickup).toHaveBeenCalledTimes(2)
   })
 
   it('món đã ngừng bán: không thêm, báo khách và tải lại menu (E1)', async () => {
@@ -84,7 +86,7 @@ describe('MenuPage — thêm vào giỏ (UC-04.1)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('không còn trong thực đơn')
     expect(loadCart(customer.id)).toEqual([])
-    expect(menuApi.fetchMenu).toHaveBeenCalledTimes(2)
+    expect(menuApi.fetchMenuWithPickup).toHaveBeenCalledTimes(2)
   })
 
   it('không kiểm tra được vì lỗi mạng: không thêm và báo lỗi, không làm mới menu', async () => {
@@ -95,7 +97,7 @@ describe('MenuPage — thêm vào giỏ (UC-04.1)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('kết nối')
     expect(loadCart(customer.id)).toEqual([])
-    expect(menuApi.fetchMenu).toHaveBeenCalledTimes(1)
+    expect(menuApi.fetchMenuWithPickup).toHaveBeenCalledTimes(1)
   })
 
   it('khách vãng lai vẫn bị chuyển đến đăng nhập và không có giỏ (UC-03 A3)', async () => {

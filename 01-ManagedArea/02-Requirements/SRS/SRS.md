@@ -27,7 +27,7 @@ Theo Charter mục 4.4: một cửa hàng, một bếp, một điểm bàn giao;
 | Giữ quota | Phần quota của một khung bị chiếm bởi đơn đã xác nhận |
 | Xác nhận đơn | Hệ thống tiếp nhận đơn và giữ quota thành công; là cam kết tiếp nhận, chưa phải bắt đầu chế biến (NT6) |
 | Mã nhận | Mã ngắn cấp khi xác nhận, dùng để xác minh khi bàn giao |
-| Cửa sổ chuẩn bị | Khoảng N phút trước giờ bắt đầu khung nhận (mặc định N = 15); đơn trong khoảng này thuộc nhóm "cần chuẩn bị" |
+| Cửa sổ chuẩn bị | Khoảng N phút trước giờ bắt đầu khung nhận (mặc định N = 15); dùng để tính hạn tự hủy và làm mốc nhắc khi đơn chưa có khoảng chuẩn bị được xếp |
 
 ### Tài liệu tham khảo
 [Proposal](../../../00-References/Proposal_Nhom15.pdf), [quy trình IT3180](../../../00-References/IT3180_PROJECT_PROCESS.md), [Charter](../../01-ProjectManagement/Project-Charter/PROJECT_CHARTER.md), [Product Backlog](../Product-Backlog/PRODUCT_BACKLOG.md).
@@ -81,13 +81,13 @@ Hệ thống là ứng dụng web dùng trong một cửa hàng. Khách pre-orde
 **Khung giờ và quota**
 | ID | Quy tắc | Nguồn |
 |---|---|---|
-| BR-06 | Khung giờ dài 15 phút, bắt đầu tại các mốc :00, :15, :30, :45, nằm trong giờ mở cửa do quản lý cấu hình. Độ dài khung là cấu hình hệ thống, không đổi trong vận hành. | Quyết định 2026-10-08 |
+| BR-06 | Khung nhận dài 15 phút, đúng mốc :00, :15, :30, :45. Quản lý đặt giờ bếp vào ca, giờ quầy bắt đầu giao và giờ quầy đóng, mặc định và riêng theo ngày. Với đơn đặt trước, khách nên đến trong khung chọn và bếp cần sẵn sàng từ đầu khung. | Bảo trì 2026-12-03 |
 | BR-07 | Công suất bếp tính bằng điểm công việc cho mỗi **khoảng làm 15 phút**. Quản lý đặt công suất mặc định và sửa riêng từng khoảng của ngày hiện tại (trước Sprint 4 gọi là "quota của khung"). | NT1; quyết định 2026-10-08; PB-22, quyết định 2026-10-31 |
 | BR-08 | Điểm của đơn = Σ (điểm món × số lượng), lưu lại tại thời điểm xác nhận; sửa điểm món sau đó không làm đổi điểm đơn đã xác nhận. | NT2 |
 | BR-09 | Đơn chỉ được xác nhận khi bếp còn **xếp được lịch làm**: mọi đơn đã nhận cùng đơn mới được chia vào các khoảng làm trong cửa sổ của từng đơn mà không khoảng nào vượt công suất (BR-39), và khung nhận còn chỗ ở quầy (BR-41). Áp dụng như nhau cho pre-order và walk-in, dùng chung một bếp. | NT1, NT2; PB-22, quyết định 2026-10-31 |
 | BR-10 | Tạo đơn và giữ quota thành công cùng nhau, hoặc không có gì thay đổi. Chỉ báo thành công khi cả hai thành công. | NT5 |
 | BR-11 | Không được giảm công suất hay đổi cấu hình tới mức bếp không còn xếp kịp các đơn đã nhận. Giờ mở cửa không được thu hẹp làm mất khung nhận đang có đơn. | NT2; PB-22, quyết định 2026-10-31 |
-| BR-12 | Một đơn nhận trong một khung. Đơn mà bếp trống hoàn toàn cũng không làm kịp trong cửa sổ của nó (đơn quá lớn) thì từ chối và báo khách liên hệ cửa hàng. | Quyết định 2026-10-08; PB-22, quyết định 2026-10-31 |
+| BR-12 | Một đơn nhận trong một khung. Đơn mà bếp trống hoàn toàn cũng không làm kịp trong cửa sổ của nó (đơn quá lớn) thì từ chối khung đó. Nếu còn khung phù hợp, hệ thống gợi ý để khách chọn lại. | Quyết định 2026-10-08; PB-22, quyết định 2026-10-31 |
 | BR-13 | Đơn có tổng điểm 0 (ví dụ chỉ đồ uống điểm 0) không tốn công bếp, nhưng vẫn tính vào số đơn của khung nhận (BR-41). Quản lý muốn giới hạn loại đơn này thì đặt điểm > 0 cho món. | Hệ quả của BR-08 |
 | BR-14 | Đơn ở trạng thái `CONFIRMED`, `PREPARING`, `READY`, `PICKED_UP`, `NO_SHOW` vẫn được tính là đã nhận trong khung nhận. Lịch bếp chỉ xếp việc của đơn còn phải làm (`CONFIRMED`, `PREPARING`). Chỉ hủy theo BR-23, BR-24 mới trả lại chỗ. | Quyết định 2026-10-08; PB-22, quyết định 2026-10-31 |
 
@@ -106,29 +106,29 @@ Hệ thống là ứng dụng web dùng trong một cửa hàng. Khách pre-orde
 |---|---|---|
 | BR-18 | Thời gian dự kiến của walk-in là khung nhận sớm nhất, tính từ khung hiện tại, mà bếp còn xếp kịp (làm từ bây giờ) và quầy còn chỗ. Không áp dụng mốc 30 phút của BR-15. | NT3; quyết định 2026-10-08; PB-22, quyết định 2026-10-31 |
 | BR-19 | Thời gian dự kiến chỉ để báo khách, chưa giữ quota. Khi nhân viên xác nhận, hệ thống kiểm tra lại theo BR-09; nếu khung đã hết thì hiển thị khung mới để báo lại khách. | NT3, NT5 |
-| BR-20 | Walk-in không cần thông tin khách. Thanh toán ghi nhận tại thời điểm xác nhận. | Quyết định 2026-10-08 |
+| BR-20 | Walk-in không cần tài khoản khách. Khi khách đồng ý, quầy xác nhận giữ suất và nhận mã đơn ở trạng thái UNPAID. Sau đó thu tiền và ghi nhận phương thức theo mã. Nếu giữ suất thất bại thì báo lại thời gian cho khách trước khi thu tiền. | Bảo trì 2026-12-03 |
 
 **Bếp và trạng thái đơn**
 | ID | Quy tắc | Nguồn |
 |---|---|---|
-| BR-21 | Đơn `CONFIRMED` vào nhóm "cần chuẩn bị" khi tới giờ gợi ý, lấy mốc sớm hơn giữa giờ theo lịch bếp và giờ nhận trừ N phút (N = 15, cấu hình được), trong giới hạn BR-39. Bếp được bắt đầu trước giờ gợi ý khi đơn đã vào cửa sổ làm. | NT6; quyết định cho làm trước ngày 2026-10-31; PB-22 |
+| BR-21 | Bếp nhìn thấy đơn đã xác nhận và có thể bắt đầu ngay. Hệ thống gợi ý khoảng bắt đầu theo điểm từng món nhân số phần, tải các đơn và công suất theo ca. Đơn chưa có khoảng được xếp dùng mốc nhắc chuẩn bị 15 phút. Khi dự kiến trễ, bếp nhập giờ xong mới, khách và quầy thấy trên trang đơn. | Bảo trì 2026-12-03 |
 | BR-22 | Hàng chờ bếp sắp theo giờ bắt đầu khung tăng dần; cùng khung thì theo thời điểm xác nhận. Cập nhật tiến độ theo cả đơn. | NT7; quyết định 2026-10-08 |
 
 **Hủy, no-show, trễ**
 | ID | Quy tắc | Nguồn |
 |---|---|---|
-| BR-23 | Khách hủy được đơn của mình khi đơn còn `CONFIRMED` (cửa hàng **chưa bắt đầu làm**), **chưa thanh toán** và chưa vào cửa sổ chuẩn bị (BR-21). Hoàn toàn bộ điểm quota. Trang đơn ghi rõ hạn và điều kiện này. Đơn đã thanh toán hoặc đã bắt đầu làm thì khách liên hệ cửa hàng; cửa hàng hủy kèm lý do (BR-24), hoàn tiền nếu đã thu (BR-30). | Quyết định 2026-10-08; điều kiện "chưa thanh toán", hiển thị điều kiện: 2026-10-31 |
+| BR-23 | Khách hủy được đơn của mình khi đơn còn `CONFIRMED` (cửa hàng **chưa bắt đầu làm**), **chưa thanh toán** và còn cách giờ nhận trên 15 phút (cấu hình hạn hủy). Hoàn toàn bộ điểm quota. Trang đơn ghi rõ hạn và điều kiện này. Đơn đã thanh toán hoặc đã bắt đầu làm thì khách liên hệ cửa hàng; cửa hàng hủy kèm lý do (BR-24), hoàn tiền nếu đã thu (BR-30). | Quyết định 2026-10-08; điều kiện "chưa thanh toán", hiển thị điều kiện: 2026-10-31 |
 | BR-24 | Quản lý hủy được đơn `CONFIRMED` hoặc `PREPARING`; nhân viên quầy hủy được đơn walk-in `CONFIRMED`. Bắt buộc nhập lý do; khách pre-order thấy lý do. Hủy từ `CONFIRMED` thì hoàn toàn bộ điểm; hủy từ `PREPARING` thì không hoàn. | Quyết định 2026-10-08 |
-| BR-25 | Đơn `READY` quá giờ kết thúc khung + 30 phút (cấu hình được) thì quầy hoặc quản lý được đánh dấu `NO_SHOW` bằng tay. Không hoàn quota. | Quyết định 2026-10-08 |
+| BR-25 | Đơn `READY` đã qua 30 phút (cấu hình được) từ cuối khung hoặc từ giờ bếp đã báo lại, lấy mốc muộn hơn, thì quầy hoặc quản lý được đánh dấu `NO_SHOW` bằng tay. Không hoàn quota. | Quyết định 2026-10-08 |
 | BR-26 | Đơn trễ: đơn `CONFIRMED` hoặc `PREPARING` khi đã qua giờ bắt đầu khung nhận; riêng đơn walk-in (được xếp vào khung đang diễn ra) tính từ giờ **kết thúc** khung. Hệ thống chỉ hiển thị, không chặn thao tác. | NT9; quyết định 2026-10-08; ngoại lệ walk-in: quyết định 2026-10-28 |
 
 **Thanh toán và bàn giao**
 | ID | Quy tắc | Nguồn |
 |---|---|---|
-| BR-27 | Thanh toán tại quầy: pre-order trả khi nhận, walk-in trả khi đặt. Trạng thái `UNPAID` / `PAID`, kèm phương thức (tiền mặt hoặc chuyển khoản tại quầy). Hệ thống chỉ ghi nhận, không xử lý tiền. | NT8; quyết định 2026-10-08 |
-| BR-28 | Đơn đã xác nhận không mặc định là đã thanh toán; pre-order bắt đầu ở `UNPAID`. | NT8 |
+| BR-27 | Thanh toán tại quầy: pre-order trả khi nhận, walk-in trả sau khi giữ được suất. Trạng thái `UNPAID` / `PAID`, kèm phương thức (tiền mặt hoặc chuyển khoản tại quầy). Hệ thống chỉ ghi nhận, không xử lý tiền. | NT8; quyết định 2026-10-08 |
+| BR-28 | Đơn đã xác nhận không mặc định là đã thanh toán; cả hai nguồn bắt đầu ở `UNPAID`. | NT8 |
 | BR-29 | Chỉ bàn giao đơn `READY`, mã nhận đúng và `PAID`. Đơn đã bàn giao không bàn giao lại được. | Quyết định 2026-10-08 |
-| BR-39 | **Cửa sổ làm**: đơn đặt trước nhận lúc S được xếp trong [S − H, S], H là thời gian làm trước tối đa (mặc định 45 phút, quản lý đổi được, tối thiểu 15 phút). Bếp chỉ được bấm bắt đầu từ S − H trở đi và vẫn có thể xử lý đơn đã trễ. Đơn walk-in được xếp từ lúc tạo tới hết khung nhận. Lịch ưu tiên đơn hạn sớm và khoảng làm sớm nhất có thể. | PB-22, quyết định 2026-10-31; áp dụng cùng giới hạn trên UI và API từ lượt hoàn thiện v1 |
+| BR-39 | Xếp việc trong ca bếp. Ưu tiên đơn trễ và đang làm, rồi hạn sớm. Đặt trước xếp sát đầu khung nhận, khách mua trực tiếp đang có mặt được báo khoảng món sẽ xong. Bếp được chủ động làm sớm cho mọi đơn đã xác nhận. READY nghĩa là đủ món và có thể giao ngay. | Bảo trì 2026-12-03 |
 | BR-40 | **Dành chỗ cho walk-in**: lịch chung của hai kênh áp dụng đồng thời công suất tổng và trần X% điểm đặt trước trên từng khoảng làm (mặc định 70%, quản lý đổi được). Nếu đơn đã nhận cần vượt X%, giữ cam kết cũ trong công suất tổng và chặn đơn đặt trước mới cần công suất bếp cho tới khi xếp được trong phần X%. | PB-22, quyết định 2026-10-31 |
 | BR-41 | **Giới hạn quầy**: mỗi khung nhận tối đa N đơn (mặc định 8, quản lý đổi được), tính mọi đơn không bị hủy, kể cả đơn 0 điểm. | PB-22, quyết định 2026-10-31 |
 | BR-38 | Mã nhận gồm 6 ký tự lấy ngẫu nhiên từ chữ in hoa và chữ số, bỏ các ký tự dễ nhầm `0`, `O`, `1`, `I`, `L`; không trùng với mã của đơn khác trong cùng ngày. Áp dụng cho cả pre-order và walk-in. | Quyết định 2026-10-10 |
@@ -190,15 +190,15 @@ Mỗi chức năng liên kết story trong Product Backlog. Luồng chính/thay 
 | FR-03 | Quản lý tài khoản nhân viên | Quản lý | Tạo, khóa, mở khóa tài khoản quầy/bếp | BR-32 | PB-20 |
 | FR-04 | Quản lý món | Quản lý | Tạo, sửa món; đặt còn bán/tạm hết; ngừng bán | BR-01–BR-03, BR-05 | PB-03 |
 | FR-05 | Xem menu | Khách vãng lai, khách, quầy | Hiển thị món đang bán theo nhóm và tình trạng | BR-04, BR-34 | PB-02 |
-| FR-06 | Cấu hình giờ mở cửa và lịch bếp | Quản lý | Đặt giờ mở cửa, công suất bếp mặc định, công suất từng khoảng làm ngày hiện tại, thời gian làm trước tối đa, phần cho đặt trước, giới hạn quầy; xem điểm bếp dự kiến làm và số đơn mỗi khung | BR-06, BR-07, BR-11, BR-39–BR-41 | PB-04, PB-22 |
+| FR-06 | Cấu hình giờ mở cửa và lịch bếp | Quản lý | Đặt giờ mở cửa, công suất bếp mặc định, công suất từng khoảng làm ngày hiện tại, giờ bếp bắt đầu ca, phần cho đặt trước, giới hạn quầy; xem điểm bếp dự kiến làm và số đơn mỗi khung | BR-06, BR-07, BR-11, BR-39–BR-41 | PB-04, PB-22 |
 | FR-07 | Kiểm tra và giữ chỗ (lịch bếp) | Hệ thống | Tính điểm đơn; kiểm tra bếp còn xếp kịp và quầy còn chỗ; ghi nhận cùng lúc tạo đơn | BR-08–BR-14, BR-39–BR-41 | PB-05, PB-22 |
 | FR-08 | Giỏ hàng | Khách | Thêm, đổi số lượng, bỏ món; hiển thị tổng tiền | BR-04 | PB-06 |
 | FR-09 | Đặt pre-order | Khách | Liệt kê khung hợp lệ kèm tình trạng còn chỗ; tạo đơn theo FR-07; cấp mã nhận; chống trùng | BR-12, BR-15, BR-17, BR-35–BR-38 | PB-07 |
 | FR-10 | Đề xuất khung thay thế | Hệ thống | Khi khung chọn không đủ quota, trả về tối đa 3 khung | BR-16 | PB-09 |
 | FR-11 | Xem đơn của khách | Khách | Danh sách, chi tiết, trạng thái, mã nhận, trạng thái thanh toán, lý do hủy; trang tự cập nhật trạng thái | BR-33 | PB-08, PB-14 |
 | FR-12 | Khách hủy đơn | Khách | Hủy và hoàn quota khi thỏa điều kiện; ngược lại từ chối kèm lý do | BR-23 | PB-10 |
-| FR-13 | Tạo đơn walk-in | Quầy | Nhập món; hiển thị khung dự kiến; ghi nhận thanh toán; xác nhận sau khi khách đồng ý; cấp mã | BR-18–BR-20, BR-27 | PB-11 |
-| FR-14 | Hàng chờ bếp | Bếp | Hiển thị đơn theo nhóm sắp tới / cần chuẩn bị / đang làm, sắp theo BR-22, đánh dấu đơn trễ | BR-21, BR-22, BR-26 | PB-12 |
+| FR-13 | Tạo đơn walk-in | Quầy | Nhập món; hiển thị khung dự kiến; xác nhận và giữ suất sau khi khách đồng ý; cấp mã rồi ghi nhận thanh toán riêng | BR-18–BR-20, BR-27 | PB-11 |
+| FR-14 | Hàng chờ bếp | Bếp | Hiển thị đơn theo nhóm sắp tới / cần chuẩn bị / đang làm, sắp theo BR-22, đánh dấu đơn trễ, cho bếp báo giờ xong dự kiến | BR-21, BR-22, BR-26 | PB-12 |
 | FR-15 | Cập nhật tiến độ | Bếp | CONFIRMED → PREPARING → READY | B.5 | PB-13 |
 | FR-16 | Ghi nhận thanh toán | Quầy | Chuyển UNPAID → PAID kèm phương thức | BR-27, BR-28 | PB-16 |
 | FR-17 | Bàn giao | Quầy | Xem đơn READY; kiểm tra mã; xác nhận bàn giao | BR-29 | PB-15 |

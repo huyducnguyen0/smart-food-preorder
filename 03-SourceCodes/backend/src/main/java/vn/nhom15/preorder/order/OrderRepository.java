@@ -17,9 +17,8 @@ public class OrderRepository {
 
     private static final String INSERT_ORDER_SQL = """
             INSERT INTO orders (customer_id, source, time_slot_id, status, payment_status, workload_points,
-                                total_amount, pickup_code, request_id, confirmed_at, created_by, payment_method,
-                                paid_at, paid_by)
-            VALUES (?, ?, ?, 'CONFIRMED', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                total_amount, pickup_code, request_id, confirmed_at, created_by)
+            VALUES (?, ?, ?, 'CONFIRMED', 'UNPAID', ?, ?, ?, ?, ?, ?)
             RETURNING id
             """;
 
@@ -52,6 +51,10 @@ public class OrderRepository {
                                 UPDATE orders SET status = 'PREPARING', preparing_at = ?, preparing_by = ?
                                 WHERE id = ? AND status = 'CONFIRMED'
                                 """, at, staffId, orderId) > 0;
+    }
+
+    public void updateEstimate(long orderId, LocalDateTime estimate) {
+        jdbcTemplate.update("UPDATE orders SET estimated_ready_at = ? WHERE id = ?", estimate, orderId);
     }
 
     /** Chuyển {@code PREPARING → READY}, cùng cách bảo vệ như {@link #markPreparing}. */
@@ -131,7 +134,8 @@ public class OrderRepository {
             long timeSlotId,
             int workloadPoints,
             LocalDateTime slotStart,
-            boolean paid) {}
+            boolean paid,
+            LocalDateTime estimatedReadyAt) {}
 
     /**
      * Khóa dòng đơn đến hết giao dịch và đọc những gì cần để quyết định hủy hay đánh dấu không đến nhận. Bếp đổi trạng
@@ -142,7 +146,7 @@ public class OrderRepository {
                 .query(
                         """
                                 SELECT o.id, o.customer_id, o.source, o.status, o.time_slot_id, o.workload_points,
-                                       s.slot_date, s.start_time, o.payment_status
+                                       s.slot_date, s.start_time, o.payment_status, o.estimated_ready_at
                                 FROM orders o JOIN time_slots s ON s.id = o.time_slot_id
                                 WHERE o.id = ?
                                 FOR UPDATE OF o
@@ -157,7 +161,8 @@ public class OrderRepository {
                                 LocalDateTime.of(
                                         rs.getObject("slot_date", LocalDate.class),
                                         rs.getObject("start_time", LocalTime.class)),
-                                "PAID".equals(rs.getString("payment_status"))),
+                                "PAID".equals(rs.getString("payment_status")),
+                                rs.getObject("estimated_ready_at", LocalDateTime.class)),
                         orderId)
                 .stream()
                 .findFirst();
@@ -225,16 +230,12 @@ public class OrderRepository {
                 order.customerId(),
                 order.source().name(),
                 order.timeSlotId(),
-                order.paidWith() == null ? "UNPAID" : "PAID",
                 order.workloadPoints(),
                 order.totalAmount(),
                 order.pickupCode(),
                 order.requestId(),
                 order.confirmedAt(),
-                order.createdBy(),
-                order.paidWith() == null ? null : order.paidWith().name(),
-                order.paidWith() == null ? null : order.confirmedAt(),
-                order.paidWith() == null ? null : order.createdBy());
+                order.createdBy());
         long orderId = Objects.requireNonNull(id);
         jdbcTemplate.batchUpdate(INSERT_LINE_SQL, order.lines(), order.lines().size(), (ps, line) -> {
             ps.setLong(1, orderId);
@@ -313,7 +314,8 @@ public class OrderRepository {
                 .query(
                         """
                                 SELECT o.id, o.pickup_code, s.slot_date, s.start_time, o.status, o.payment_status,
-                                       o.payment_method, o.total_amount, o.confirmed_at, o.cancel_reason
+                                       o.payment_method, o.total_amount, o.confirmed_at, o.cancel_reason,
+                                       o.estimated_ready_at
                                 FROM orders o JOIN time_slots s ON s.id = o.time_slot_id
                                 WHERE o.id = ? AND (CAST(? AS bigint) IS NULL OR o.customer_id = ?)
                                 """,
@@ -333,6 +335,7 @@ public class OrderRepository {
                                     rs.getObject("confirmed_at", OffsetDateTime.class),
                                     lines,
                                     rs.getString("cancel_reason"),
+                                    rs.getObject("estimated_ready_at", LocalDateTime.class),
                                     null);
                         },
                         orderId,

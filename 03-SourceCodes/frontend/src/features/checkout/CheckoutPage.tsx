@@ -141,7 +141,13 @@ export function CheckoutPage() {
         return
       }
       case 'ORDER_TOO_LARGE':
-        // E9: đổi khung cũng vô ích, về giỏ để bớt món.
+        if (Array.isArray(e.extra.alternatives) && e.extra.alternatives.length > 0) {
+          setSelected(null)
+          setAlternatives(e.extra.alternatives as SlotView[])
+          setError({ message: 'Bếp cần thêm thời gian cho giỏ này. Chọn một khung nhận muộn hơn.' })
+          reloadSlots()
+          return
+        }
         navigate('/cart', { state: { notices: [messageOf(e)] } })
         return
       case 'SLOT_NOT_BOOKABLE':
@@ -229,7 +235,10 @@ export function CheckoutPage() {
 
       {slots.kind === 'ready' && slots.list.slots.length > 0 && (
         <>
-          <p className="muted">Hôm nay, mỗi khung 15 phút. Khung xám đã hết chỗ.</p>
+          <p className="muted">
+            Chọn khoảng 15 phút bạn sẽ đến quầy. Bếp dự kiến chuẩn bị xong từ đầu khung. Khung xám
+            đã hết chỗ.
+          </p>
           {groupByHour(slots.list.slots).map(([hour, hourSlots]) => (
             <section key={hour} aria-label={`${hour} giờ`}>
               <h2 className="slot-hour">{hour} giờ</h2>

@@ -81,7 +81,8 @@ class PlaceOrderIntegrationTest {
         jdbc.execute("TRUNCATE order_lines, orders, time_slots RESTART IDENTITY CASCADE");
         // Cấu hình tương đương mô hình quota Sprint 1 (làm trước 15 phút, đặt trước 100%, quầy không giới hạn), xem
         // PB-22.
-        jdbc.update("UPDATE store_settings SET hold_minutes = 15, preorder_share_percent = 100,"
+        jdbc.update("UPDATE store_settings SET open_time = '10:00', kitchen_open_time = '09:45',"
+                + " preorder_share_percent = 100,"
                 + " pickup_limit_orders = 1000");
         customer1 = accountId("khach1@example.com");
         customer2 = accountId("0901234567");
@@ -348,6 +349,7 @@ class PlaceOrderIntegrationTest {
 
     @Test
     void orderLargerThanTheWholeSlotIsTooLargeNotFull() {
+        jdbc.update("UPDATE store_settings SET kitchen_open_time='11:45',open_time='12:00'");
         // 5 × 5 = 25 điểm > quota 20 (E9): đổi khung cũng vô ích.
         assertThatThrownBy(() -> service.placeOrder(customer1, command(NOON, line("Burger bò", 5))))
                 .satisfies(e -> assertThat(codeOf(e)).isEqualTo(ErrorCode.ORDER_TOO_LARGE));
@@ -357,6 +359,7 @@ class PlaceOrderIntegrationTest {
 
     @Test
     void secondOrderThatDoesNotFitGetsSlotFullAndFirstOrderIsUntouched() {
+        jdbc.update("UPDATE store_settings SET kitchen_open_time='11:45',open_time='12:00'");
         service.placeOrder(customer1, command(NOON, line("Burger bò", 3))); // 15 điểm, còn 5
 
         assertThatThrownBy(() -> service.placeOrder(customer2, command(NOON, line("Burger bò", 2)))) // cần 10
@@ -373,6 +376,7 @@ class PlaceOrderIntegrationTest {
 
     @Test
     void manyCustomersRacingForOneSlotNeverOverbook() throws Exception {
+        jdbc.update("UPDATE store_settings SET kitchen_open_time='11:45',open_time='12:00'");
         // 30 khách, mỗi khách 1 đơn 2 điểm vào cùng một khung quota 20 → đúng 10 đơn được nhận (NFR-01).
         List<Long> customers = new ArrayList<>();
         for (int i = 0; i < 30; i++) {

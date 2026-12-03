@@ -18,7 +18,6 @@ import java.util.UUID;
  * @param confirmedAt thời điểm xác nhận
  * @param lines các dòng đơn
  * @param createdBy nhân viên tạo đơn walk-in; null với pre-order
- * @param paidWith phương thức đã thu khi tạo đơn (walk-in trả khi đặt, BR-20); null nếu chưa thanh toán
  */
 public record NewOrder(
         Long customerId,
@@ -30,8 +29,7 @@ public record NewOrder(
         UUID requestId,
         OffsetDateTime confirmedAt,
         List<NewOrderLine> lines,
-        Long createdBy,
-        PaymentMethod paidWith) {
+        Long createdBy) {
 
     /** Một dòng đơn sắp chèn. */
     public record NewOrderLine(long menuItemId, String itemName, int unitPrice, int quantity) {}
