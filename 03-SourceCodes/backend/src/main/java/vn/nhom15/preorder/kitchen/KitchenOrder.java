@@ -18,7 +18,7 @@ import vn.nhom15.preorder.order.OrderSource;
  * @param confirmedAt thời điểm xác nhận
  * @param late đơn trễ theo {@link vn.nhom15.preorder.order.LateRule} (BR-26); chỉ để hiển thị
  * @param prepareFrom giờ gợi ý bắt đầu theo lịch bếp (BR-21)
- * @param startAllowedFrom mốc sớm nhất được bắt đầu đơn đặt trước (BR-39); null nếu là walk-in
+ * @param estimatedReadyAt giờ sẵn sàng mới do bếp báo khi trễ
  * @param lines các món cần làm
  */
 public record KitchenOrder(
@@ -30,7 +30,7 @@ public record KitchenOrder(
         OffsetDateTime confirmedAt,
         boolean late,
         @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime prepareFrom,
-        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime startAllowedFrom,
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime estimatedReadyAt,
         List<Line> lines) {
 
     /** Một món và số lượng cần làm. */

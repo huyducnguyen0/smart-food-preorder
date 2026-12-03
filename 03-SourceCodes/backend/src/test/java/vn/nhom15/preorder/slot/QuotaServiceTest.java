@@ -30,7 +30,7 @@ class QuotaServiceTest {
     private static final LocalDate DATE = LocalDate.of(2031, 3, 5);
     private static final LocalTime START = LocalTime.of(12, 0);
     private static final StoreSettings SETTINGS =
-            new StoreSettings(LocalTime.of(10, 0), LocalTime.of(21, 0), 20, 45, 70, 8);
+            new StoreSettings(LocalTime.of(10, 0), LocalTime.of(21, 0), 20, LocalTime.of(9, 15), 70, 8);
 
     private SlotRepository slots;
     private QuotaService service;
@@ -93,9 +93,9 @@ class QuotaServiceTest {
 
     @Test
     void preOrderLargerThanItsShareOfTheWindowIsTooLarge() {
-        // Cửa sổ 11:15–12:00 có 3 khoảng × 14 điểm dành cho đặt trước = 42.
-        assertThat(reserve(42, false).points()).isEqualTo(42);
-        assertThatThrownBy(() -> reserve(43, false))
+        // 11:00–12:00 có 4 khoảng × 14 điểm cho đặt trước.
+        assertThat(reserve(56, false).points()).isEqualTo(56);
+        assertThatThrownBy(() -> reserve(57, false))
                 .satisfies(e -> assertThat(codeOf(e)).isEqualTo(ErrorCode.ORDER_TOO_LARGE));
     }
 
@@ -110,7 +110,7 @@ class QuotaServiceTest {
     @Test
     void kitchenWithoutRoomForTheNewOrderMeansSlotFull() {
         jobs.add(new KitchenPlanner.Job(
-                1L, KitchenPlanner.Kind.PRE_ORDER, DATE.atTime(11, 15), DATE.atTime(12, 0), 40, false));
+                1L, KitchenPlanner.Kind.PRE_ORDER, DATE.atTime(11, 0), DATE.atTime(12, 0), 52, false));
 
         assertThatThrownBy(() -> reserve(5, false))
                 .satisfies(e -> assertThat(codeOf(e)).isEqualTo(ErrorCode.SLOT_FULL))

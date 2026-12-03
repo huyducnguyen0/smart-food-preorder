@@ -37,7 +37,8 @@ public record CounterOrder(
         int totalAmount,
         List<Line> lines,
         boolean overdue,
-        boolean stale) {
+        boolean stale,
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime estimatedReadyAt) {
 
     /** Một món và số lượng. */
     public record Line(String name, int quantity) {}

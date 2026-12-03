@@ -89,7 +89,7 @@ class KitchenQueueApiTest {
         jdbc.execute("TRUNCATE order_lines, orders, time_slots RESTART IDENTITY CASCADE");
         // Cấu hình tương đương mô hình quota Sprint 1 (làm trước 15 phút, đặt trước 100%, quầy không giới hạn), xem
         // PB-22.
-        jdbc.update("UPDATE store_settings SET hold_minutes = 15, preorder_share_percent = 100,"
+        jdbc.update("UPDATE store_settings SET kitchen_open_time = '09:45', preorder_share_percent = 100,"
                 + " pickup_limit_orders = 1000");
         customer1 =
                 jdbc.queryForObject("SELECT id FROM user_accounts WHERE login_id = 'khach1@example.com'", Long.class);

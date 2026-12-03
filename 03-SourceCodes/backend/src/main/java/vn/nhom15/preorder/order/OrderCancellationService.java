@@ -109,7 +109,10 @@ public class OrderCancellationService {
                 .lockForChange(orderId)
                 .orElseThrow(() -> new ApiException(ErrorCode.ORDER_NOT_FOUND, "Không tìm thấy đơn"));
         requireStatus(order, OrderStatus.READY);
-        LocalDateTime allowedFrom = noShowAllowedFrom(order.slotStart());
+        LocalDateTime allowedFrom = noShowAllowedFrom(
+                order.slotStart().plusMinutes(properties.slotMinutes()),
+                order.estimatedReadyAt(),
+                properties.noShowGraceMinutes());
         if (LocalDateTime.now(clock).isBefore(allowedFrom)) {
             throw new ApiException(
                             ErrorCode.NO_SHOW_TOO_EARLY,
@@ -121,8 +124,9 @@ public class OrderCancellationService {
     }
 
     /** Thời điểm được đánh dấu không đến nhận: giờ kết thúc khung cộng thời gian chờ (BR-25). */
-    public LocalDateTime noShowAllowedFrom(LocalDateTime slotStart) {
-        return slotStart.plusMinutes(properties.slotMinutes()).plusMinutes(properties.noShowGraceMinutes());
+    public static LocalDateTime noShowAllowedFrom(LocalDateTime slotEnd, LocalDateTime estimate, int graceMinutes) {
+        LocalDateTime pickup = estimate != null && estimate.isAfter(slotEnd) ? estimate : slotEnd;
+        return pickup.plusMinutes(graceMinutes);
     }
 
     private static void requireStatus(OrderRepository.LockedOrder order, OrderStatus required) {

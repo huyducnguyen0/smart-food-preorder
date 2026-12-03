@@ -38,6 +38,7 @@ export type OrderLine = {
 }
 
 export type OrderDetail = {
+  estimatedReadyAt?: string | null
   id: number
   pickupCode: string
   slotStart: string

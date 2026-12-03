@@ -7,6 +7,10 @@ Hệ thống đặt món trước và điều phối nhận món theo năng lự
 
 Khi mở chat mới trong dự án, có thể yêu cầu: “Tiếp tục theo AGENTS.md, đọc trạng thái trong README và hướng dẫn tao làm bước tiếp theo.”
 
+## Luồng nhận món sau phản hồi dùng thử
+
+Khách đặt trước chọn khoảng nên tới quầy. Bếp lên lịch để xong từ đầu khung, có thể bắt đầu sớm và báo giờ xong mới khi trễ. Quản lý đặt giờ ca bếp và giờ quầy riêng theo ngày. Khách mua trực tiếp được giữ suất trước khi quầy thu tiền. Quy tắc hiện hành nằm ở [SRS](01-ManagedArea/02-Requirements/SRS/SRS.md).
+
 ## Bản demo v1.0.0
 
 Ngày 2026-11-26 hoàn thiện PB-22 để kiểm tra cả hai nguồn đơn trên cùng một lịch bếp, áp dụng cửa sổ bắt đầu theo BR-39 và sửa cách tính tải bếp còn lại. Docker demo đã qua bốn vai trò, kiểm tra tranh công suất và bàn giao. Bộ kiểm tra gồm 443 test backend và 151 test frontend.

@@ -5,7 +5,7 @@ Quy trình: task → tạo/checkout branch, pull mới nhất → implement → 
 
 Output: source code, commit history, Pull Request và reviewed/merged code.
 
-Trạng thái: bản demo v1.0.0 gồm Sprint 1–4, dùng Flyway V12. Cách chạy bằng Docker ở dưới. Xem [Coding Convention](CODING_CONVENTION.md) và [hồ sơ phát hành](../01-ManagedArea/05-Releases/README.md).
+Trạng thái: bản demo v1.0.0 gồm Sprint 1–4, dùng Flyway V12. Bản bảo trì luồng nhận món dùng Flyway V13 để tách giờ bếp, giờ quầy theo ngày và lưu giờ xong dự kiến. Cách chạy bằng Docker ở dưới. Xem [Coding Convention](CODING_CONVENTION.md) và [hồ sơ phát hành](../01-ManagedArea/05-Releases/README.md).
 
 ## Cấu trúc
 ```text

@@ -66,7 +66,7 @@ function HandoverForm({
         disabled={busy || code.trim() === ''}
         aria-label={`Bàn giao đơn ${order.pickupCode}`}
       >
-        Bàn giao
+        Xác nhận đã giao món
       </button>
     </form>
   )
@@ -162,6 +162,11 @@ function OrderCard({
         {order.customerName ?? 'Khách mua tại quầy'} ·{' '}
         {order.source === 'PRE_ORDER' ? 'Pre-order' : 'Walk-in'}
       </p>
+      {order.estimatedReadyAt && order.status !== 'READY' && (
+        <p>
+          Bếp dự kiến xong lúc <b>{order.estimatedReadyAt.slice(11, 16)}</b>.
+        </p>
+      )}
       <ul className="k-lines">
         {order.lines.map((line) => (
           <li key={line.name}>
@@ -170,7 +175,7 @@ function OrderCard({
         ))}
       </ul>
       <p className="c-total">
-        <span>Cần thu</span>
+        <span>{order.paymentStatus === 'PAID' ? 'Tổng tiền' : 'Cần thu'}</span>
         <b>{formatMoney(order.totalAmount)}</b>
       </p>
       {order.paymentStatus === 'PAID' ? (
@@ -191,7 +196,7 @@ function OrderCard({
             aria-label={`Thu tiền mặt đơn ${order.pickupCode}`}
             onClick={() => onPay(order, 'CASH')}
           >
-            Tiền mặt
+            Đã thu tiền mặt
           </button>
           <button
             type="button"
@@ -200,7 +205,7 @@ function OrderCard({
             aria-label={`Thu chuyển khoản đơn ${order.pickupCode}`}
             onClick={() => onPay(order, 'BANK_TRANSFER')}
           >
-            Chuyển khoản
+            Đã nhận chuyển khoản
           </button>
         </div>
       )}
@@ -209,7 +214,7 @@ function OrderCard({
       )}
       {order.overdue && (
         <div className="c-overdue">
-          <p>Quá hạn nhận: khách chưa đến sau giờ kết thúc khung và thời gian chờ.</p>
+          <p>Đã hết thời gian chờ nhận. Kiểm tra khách đã đến trước khi đánh dấu.</p>
           <button
             type="button"
             className="btn"

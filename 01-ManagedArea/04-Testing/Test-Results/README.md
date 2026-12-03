@@ -223,3 +223,12 @@ Thử `compose.yaml` + `compose.prod.yaml` trên máy Windows bằng Docker Comp
 
 Lượt này xác nhận HTTPS với CA local. Cấp chứng chỉ công khai và truy cập từ mạng ngoài cần được kiểm khi có VPS và tên miền.
 
+## Luồng nhận món sau dùng thử, ngày 2026-12-03
+
+| Kiểm tra trên máy phát triển | Kết quả |
+|---|---|
+| Backend và frontend | Maven `verify` đạt 445 test trên PostgreSQL nhúng, Spotless và Checkstyle đạt. Vitest đạt 152 test. Frontend qua lint, kiểm tra định dạng và build production. |
+| Chromium, bốn phiên độc lập | Quản lý đổi giờ riêng hôm nay. Khách thấy giờ sớm nhất, thêm món và chọn khung. Bếp bắt đầu trước mốc 45 phút, báo giờ mới. Khách và quầy thấy cùng giờ. Sau khi đủ món, quầy ghi nhận tiền mặt và giao bằng mã nhận. |
+| Walk-in và tranh suất | Trên Chromium, quầy giữ suất, nhận mã rồi mới xác nhận đã nhận chuyển khoản. Bộ test API kiểm tra tranh công suất hai kênh, gửi lại cùng mã yêu cầu, từ chối gộp thu tiền vào bước giữ suất và chặn bàn giao đơn chưa trả. |
+| Hẹn lại và đánh dấu vắng | Test API cho đơn hẹn 12:00–12:15, bếp báo lại 12:35. Lúc 12:50 cả danh sách quầy và API đều chặn đánh dấu vắng. Từ 13:05 quầy có thể ghi nhận. |
+| Nâng cấp dữ liệu | Nâng cơ sở dữ liệu thử từ V12 lên V13, giữ được đơn đặt trước chưa thanh toán và đơn walk-in đã thu tiền mặt. Quầy mở 08:15 với cấu hình cũ 37 phút được chuyển thành giờ bếp 07:30. |
