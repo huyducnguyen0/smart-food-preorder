@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.nhom15.preorder.common.ApiException;
 import vn.nhom15.preorder.common.ErrorCode;
-import vn.nhom15.preorder.slot.StoreSettingsRepository;
 
 /**
  * Các chuyển trạng thái theo tiến độ (SRS B.5): bếp {@code CONFIRMED → PREPARING → READY}, quầy bàn giao
@@ -20,44 +19,42 @@ public class OrderStatusService {
 
     private final OrderRepository orderRepository;
     private final Clock clock;
-    private final StoreSettingsRepository settingsRepository;
 
-    public OrderStatusService(
-            OrderRepository orderRepository, Clock clock, StoreSettingsRepository settingsRepository) {
+    public OrderStatusService(OrderRepository orderRepository, Clock clock) {
         this.orderRepository = orderRepository;
         this.clock = clock;
-        this.settingsRepository = settingsRepository;
     }
 
     /**
-     * Bếp được làm trước giờ gợi ý nếu đơn đã vào cửa sổ làm (BR-21, BR-39). Đơn đã bắt đầu thì khách không tự
+     * Bếp được làm trước giờ gợi ý khi đơn đã xác nhận (BR-21, BR-39). Đơn đã bắt đầu thì khách không tự
      * hủy được nữa (BR-23). Khóa dòng đơn để không chen ngang lần hủy cùng lúc.
      *
      * @throws ApiException {@code ORDER_NOT_FOUND} nếu không có đơn; {@code INVALID_STATUS_TRANSITION} nếu đơn không
-     *     còn ở {@code CONFIRMED} (UC-12 E1); {@code PREPARATION_TOO_EARLY} nếu chưa vào cửa sổ làm
+     *     còn ở {@code CONFIRMED} (UC-12 E1)
      */
     @Transactional
     public OrderStatus startPreparing(long orderId, long staffId) {
-        settingsRepository.lockShared();
-        OrderRepository.LockedOrder order = orderRepository
-                .lockForChange(orderId)
+        if (orderRepository.markPreparing(orderId, staffId, OffsetDateTime.now(clock))) {
+            return OrderStatus.PREPARING;
+        }
+        throw rejection(orderId, OrderStatus.CONFIRMED);
+    }
+
+    @Transactional
+    public void reportEstimate(long id, LocalDateTime estimate) {
+        var order = orderRepository
+                .lockForChange(id)
                 .orElseThrow(() -> new ApiException(ErrorCode.ORDER_NOT_FOUND, "Không tìm thấy đơn"));
-        if (order.status() != OrderStatus.CONFIRMED) {
+        if (order.status() != OrderStatus.CONFIRMED && order.status() != OrderStatus.PREPARING) {
+            throw new ApiException(ErrorCode.INVALID_STATUS_TRANSITION, "Đơn đã kết thúc chuẩn bị");
+        }
+        if (!estimate.isAfter(LocalDateTime.now(clock))
+                || !estimate.toLocalDate().equals(order.slotStart().toLocalDate())
+                || !estimate.isAfter(order.slotStart())) {
             throw new ApiException(
-                            ErrorCode.INVALID_STATUS_TRANSITION,
-                            "Đơn đang ở trạng thái " + order.status() + ", cần CONFIRMED mới chuyển được")
-                    .with("currentStatus", order.status());
+                    ErrorCode.VALIDATION_ERROR, "Chọn giờ dự kiến trong ngày, sau giờ hẹn và giờ hiện tại");
         }
-        OffsetDateTime now = OffsetDateTime.now(clock);
-        if (order.source() == OrderSource.PRE_ORDER) {
-            LocalDateTime startAllowedFrom = settingsRepository.get().earliestPreOrderStart(order.slotStart());
-            if (now.toLocalDateTime().isBefore(startAllowedFrom)) {
-                throw new ApiException(ErrorCode.PREPARATION_TOO_EARLY, "Đơn chưa vào cửa sổ làm của bếp")
-                        .with("startAllowedFrom", startAllowedFrom);
-            }
-        }
-        orderRepository.markPreparing(orderId, staffId, now);
-        return OrderStatus.PREPARING;
+        orderRepository.updateEstimate(id, estimate);
     }
 
     /**

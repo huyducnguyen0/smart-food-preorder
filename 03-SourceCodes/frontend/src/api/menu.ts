@@ -18,9 +18,18 @@ export type MenuCategory = {
   items: MenuItem[]
 }
 
+export type MenuResponse = {
+  categories: MenuCategory[]
+  earliestPickup: { start: string; end: string } | null
+}
+
+export function fetchMenuWithPickup(signal?: AbortSignal) {
+  return apiFetch<MenuResponse>('/api/menu', { signal })
+}
+
 /** UC-03: món đang bán theo nhóm (món ngừng bán không có trong kết quả). */
 export async function fetchMenu(signal?: AbortSignal): Promise<MenuCategory[]> {
-  const response = await apiFetch<{ categories: MenuCategory[] }>('/api/menu', { signal })
+  const response = await fetchMenuWithPickup(signal)
   return response.categories
 }
 

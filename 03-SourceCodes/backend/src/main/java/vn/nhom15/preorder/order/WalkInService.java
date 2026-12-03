@@ -110,8 +110,7 @@ public class WalkInService {
                 command.requestId(),
                 OffsetDateTime.now(clock),
                 orderLines,
-                staffId,
-                command.paymentMethod()));
+                staffId));
         return new PlaceOrderResult(load(orderId), true);
     }
 

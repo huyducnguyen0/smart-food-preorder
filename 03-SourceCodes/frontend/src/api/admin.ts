@@ -81,13 +81,23 @@ export type AdminDay = {
   closeTime: string
   defaultQuotaPoints: number
   slotMinutes: number
-  /** Làm trước tối đa bao lâu so với giờ nhận (phút). */
-  holdMinutes: number
+  kitchenOpenTime: string
+  defaults: StoreHours
   /** Phần trăm công suất mỗi khoảng làm dành cho đơn đặt trước. */
   preOrderSharePercent: number
   /** Số đơn tối đa mỗi khung nhận. */
   pickupLimitOrders: number
   slots: AdminSlot[]
+}
+
+export type StoreHours = { openTime: string; closeTime: string; kitchenOpenTime: string }
+
+export function fetchDayHours(date: string, signal?: AbortSignal) {
+  return apiFetch<StoreHours>(`/api/admin/hours/${date}`, { signal })
+}
+
+export function saveDayHours(date: string, hours: StoreHours) {
+  return apiFetch<StoreHours>(`/api/admin/hours/${date}`, { method: 'PUT', body: hours })
 }
 
 /** UC-14: cấu hình cửa hàng và các khung hôm nay. */
@@ -99,7 +109,7 @@ export function updateSettings(input: {
   openTime: string
   closeTime: string
   defaultQuotaPoints: number
-  holdMinutes?: number
+  kitchenOpenTime?: string
   preOrderSharePercent?: number
   pickupLimitOrders?: number
 }): Promise<AdminDay> {

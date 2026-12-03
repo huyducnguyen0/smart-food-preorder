@@ -17,8 +17,8 @@ class ReleasePrepBlackBoxTest extends BlackBoxBase {
         Res created = post(
                 "/api/counter/walk-in",
                 login("quay1@example.com"),
-                "{\"requestId\":\"" + newRequestId() + "\",\"slotStart\":\"" + slot(hhmm)
-                        + "\",\"paymentMethod\":\"CASH\",\"lines\":[" + line("Burger bò", 1) + "]}");
+                "{\"requestId\":\"" + newRequestId() + "\",\"slotStart\":\"" + slot(hhmm) + "\",\"lines\":["
+                        + line("Burger bò", 1) + "]}");
         assertThat(created.status()).isEqualTo(201);
         return ((Number) created.json("$.id")).longValue();
     }

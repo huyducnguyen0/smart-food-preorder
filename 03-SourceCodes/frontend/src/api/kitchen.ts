@@ -15,8 +15,7 @@ export type KitchenOrder = {
   late: boolean
   /** Giờ gợi ý bắt đầu theo lịch bếp (BR-21). */
   prepareFrom: string
-  /** Mốc sớm nhất được bắt đầu đơn đặt trước, giờ địa phương của cửa hàng (BR-39). */
-  startAllowedFrom: string | null
+  estimatedReadyAt?: string | null
   lines: { name: string; quantity: number }[]
 }
 
@@ -43,4 +42,11 @@ export function startOrder(id: number): Promise<StatusChange> {
 /** UC-12.2 bước 6–7: `PREPARING → READY`. */
 export function completeOrder(id: number): Promise<StatusChange> {
   return apiFetch<StatusChange>(`/api/kitchen/orders/${id}/complete`, { method: 'POST' })
+}
+
+export function reportEstimate(id: number, estimatedReadyAt: string) {
+  return apiFetch<void>(`/api/kitchen/orders/${id}/estimate`, {
+    method: 'PUT',
+    body: { estimatedReadyAt },
+  })
 }

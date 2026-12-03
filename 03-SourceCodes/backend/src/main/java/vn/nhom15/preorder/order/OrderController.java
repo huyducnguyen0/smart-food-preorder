@@ -51,11 +51,12 @@ public class OrderController {
             result = placeOrderService.placeOrder(user.id(), command);
         } catch (ApiException e) {
             // Tính đề xuất sau khi giao dịch đặt đã hủy, trên quota hiện tại.
-            if (e.code() == ErrorCode.SLOT_FULL) {
+            if (e.code() == ErrorCode.SLOT_FULL || e.code() == ErrorCode.ORDER_TOO_LARGE) {
                 List<CartLine> cart = command.lines().stream()
                         .map(line -> new CartLine(line.menuItemId(), line.quantity()))
                         .toList();
-                e.with("alternatives", slotAvailabilityService.alternatives(command.slotStart(), cart));
+                var alternatives = slotAvailabilityService.alternatives(command.slotStart(), cart);
+                e.with("alternatives", alternatives);
             }
             throw e;
         }

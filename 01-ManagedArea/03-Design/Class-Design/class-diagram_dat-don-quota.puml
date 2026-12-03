@@ -120,7 +120,7 @@ package "slot" {
     + countPickupOrdersByStart(date : LocalDate) : Map<LocalTime, Integer>
   }
   class StoreSettingsRepository <<Repository>> {
-    + get() : StoreSettings
+    + get(day : LocalDate) : StoreSettings
     + lockShared() : void
     + lockKitchenPlan(day : LocalDate) : void
   }
@@ -154,7 +154,7 @@ package "slot" {
     openTime : LocalTime
     closeTime : LocalTime
     defaultQuotaPoints : int
-    holdMinutes : int
+    kitchenOpenTime : LocalTime
     preOrderSharePercent : int
     pickupLimitOrders : int
   }

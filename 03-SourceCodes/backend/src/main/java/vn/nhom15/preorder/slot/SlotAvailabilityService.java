@@ -51,19 +51,14 @@ public class SlotAvailabilityService {
      * @throws ApiException {@code VALIDATION_ERROR} nếu giỏ rỗng, số lượng nhỏ hơn 1 hoặc món không tồn tại
      */
     public SlotList listSlots(List<CartLine> lines) {
-        LocalDateTime now = LocalDateTime.now(clock);
+        KitchenPlanService.Snapshot plan = kitchenPlanService.snapshot();
+        LocalDateTime now = plan.now();
         LocalDate today = now.toLocalDate();
-        StoreSettings settings = storeSettingsRepository.get();
-
-        List<LocalTime> candidates = candidateStartTimes(settings, now);
+        List<LocalTime> candidates = candidateStartTimes(plan.settings(), now);
         if (candidates.isEmpty()) {
             return new SlotList(today, List.of(), SlotList.UnavailableReason.NO_SLOT_LEFT_TODAY);
         }
-
         int points = cartPoints(lines);
-        // PB-22: khung đặt được khi quầy còn chỗ và bếp còn xếp kịp làm giỏ này trước giờ nhận (làm trước được tối đa
-        // H phút). Chỉ đọc: kết quả đúng tại thời điểm hiển thị, việc giữ chỗ thật kiểm lại trong giao dịch (BR-36).
-        KitchenPlanService.Snapshot plan = kitchenPlanService.snapshot();
 
         List<SlotView> views = new ArrayList<>();
         boolean anyBookable = false;
@@ -87,6 +82,17 @@ public class SlotAvailabilityService {
         return new SlotList(today, List.copyOf(views), reason);
     }
 
+    public SlotView earliestPickup(int points) {
+        KitchenPlanService.Snapshot snapshot = kitchenPlanService.snapshot();
+        for (LocalTime time : candidateStartTimes(snapshot.settings(), snapshot.now())) {
+            LocalDateTime start = snapshot.now().toLocalDate().atTime(time);
+            if (snapshot.pickupHasRoom(time) && snapshot.fits(snapshot.preOrderJob(start, points))) {
+                return new SlotView(start, start.plusMinutes(properties.slotMinutes()), true);
+            }
+        }
+        return null;
+    }
+
     /**
      * Khung còn hợp lệ để đặt tại thời điểm này (BR-06, BR-15): hôm nay, đúng mốc, trong giờ mở cửa, cách hiện tại đủ
      * thời gian đặt trước.
@@ -101,7 +107,8 @@ public class SlotAvailabilityService {
         boolean valid = slotStart.toLocalDate().equals(now.toLocalDate())
                 && slotStart.getSecond() == 0
                 && slotStart.getNano() == 0
-                && candidateStartTimes(storeSettingsRepository.get(), now).contains(slotStart.toLocalTime());
+                && candidateStartTimes(storeSettingsRepository.get(now.toLocalDate()), now)
+                        .contains(slotStart.toLocalTime());
         if (!valid) {
             throw new ApiException(ErrorCode.SLOT_NOT_BOOKABLE, "Khung giờ này không còn đặt được, vui lòng chọn lại");
         }
@@ -134,7 +141,7 @@ public class SlotAvailabilityService {
     public SlotView earliestWalkInSlot(int points) {
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDate today = now.toLocalDate();
-        StoreSettings settings = storeSettingsRepository.get();
+        StoreSettings settings = storeSettingsRepository.get(now.toLocalDate());
         KitchenPlanService.Snapshot plan = kitchenPlanService.snapshot();
         List<LocalTime> starts = walkInStartTimes(settings, now);
         boolean fitsSomeSlot = false;
@@ -165,7 +172,8 @@ public class SlotAvailabilityService {
         boolean valid = slotStart.toLocalDate().equals(now.toLocalDate())
                 && slotStart.getSecond() == 0
                 && slotStart.getNano() == 0
-                && walkInStartTimes(storeSettingsRepository.get(), now).contains(slotStart.toLocalTime());
+                && walkInStartTimes(storeSettingsRepository.get(now.toLocalDate()), now)
+                        .contains(slotStart.toLocalTime());
         if (!valid) {
             throw new ApiException(ErrorCode.SLOT_NOT_BOOKABLE, "Khung giờ này không còn nhận đơn, vui lòng xem lại");
         }
@@ -175,7 +183,7 @@ public class SlotAvailabilityService {
     private List<LocalTime> walkInStartTimes(StoreSettings settings, LocalDateTime now) {
         List<LocalTime> result = new ArrayList<>();
         LocalTime start = settings.openTime();
-        while (!start.plusMinutes(properties.slotMinutes()).isAfter(settings.closeTime())) {
+        while (!start.isAfter(settings.closeTime().minusMinutes(properties.slotMinutes()))) {
             if (now.toLocalDate()
                     .atTime(start)
                     .plusMinutes(properties.slotMinutes())
@@ -218,7 +226,7 @@ public class SlotAvailabilityService {
         LocalDateTime earliest = now.plusMinutes(properties.minLeadMinutes());
         List<LocalTime> result = new ArrayList<>();
         LocalTime start = settings.openTime();
-        while (!start.plusMinutes(properties.slotMinutes()).isAfter(settings.closeTime())) {
+        while (!start.isAfter(settings.closeTime().minusMinutes(properties.slotMinutes()))) {
             if (!now.toLocalDate().atTime(start).isBefore(earliest)) {
                 result.add(start);
             }

@@ -73,7 +73,8 @@ class OrderApiFlowTest {
         jdbc.execute("TRUNCATE order_lines, orders, time_slots RESTART IDENTITY CASCADE");
         // Cấu hình tương đương mô hình quota Sprint 1 (làm trước 15 phút, đặt trước 100%, quầy không giới hạn), xem
         // PB-22.
-        jdbc.update("UPDATE store_settings SET hold_minutes = 15, preorder_share_percent = 100,"
+        jdbc.update("UPDATE store_settings SET open_time = '10:00', kitchen_open_time = '09:45',"
+                + " preorder_share_percent = 100,"
                 + " pickup_limit_orders = 1000");
         burgerId = jdbc.queryForObject("SELECT id FROM menu_items WHERE name = 'Burger bò'", Long.class);
         teaId = jdbc.queryForObject("SELECT id FROM menu_items WHERE name = 'Trà đào'", Long.class);
@@ -159,6 +160,7 @@ class OrderApiFlowTest {
 
     @Test
     void slotListShowsFullSlotAsNotBookableAfterAnotherCustomerFilledIt() throws Exception {
+        jdbc.update("UPDATE store_settings SET kitchen_open_time='11:45',open_time='12:00'");
         MockHttpSession first = login("khach1@example.com");
         MockHttpSession second = login("0901234567");
         mockMvc.perform(withCsrf(post("/api/orders"))
@@ -190,6 +192,7 @@ class OrderApiFlowTest {
 
     @Test
     void businessErrorsUseDocumentedCodesAndStatuses() throws Exception {
+        jdbc.update("UPDATE store_settings SET kitchen_open_time='11:45',open_time='12:00'");
         MockHttpSession customer = login("khach1@example.com");
 
         // E7: giá khác giỏ → 409 ITEMS_CHANGED kèm danh sách món.

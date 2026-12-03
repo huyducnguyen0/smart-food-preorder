@@ -131,6 +131,7 @@ class SlotOrderBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-SLOT-10 Khung giữ 16, giỏ 5 điểm: không đủ chỗ (còn 4)")
     void slot10() throws Exception {
+        kitchenUnavailableBefore("11:45");
         setHeld("12:00", 16);
 
         Res slots = get(slotsUrl("Burger bò", "1"), login("khach1@example.com"));
@@ -140,10 +141,11 @@ class SlotOrderBlackBoxTest extends BlackBoxBase {
     }
 
     @Test
-    @DisplayName("TC-SLOT-11 Mọi khung còn lại đã giữ từ 18 điểm: báo hết chỗ trong ngày")
+    @DisplayName("TC-SLOT-11 Công suất còn lại đã kín: báo hết chỗ trong ngày")
     void slot11() throws Exception {
+        setCapacity("11:00", 0);
         for (int minutes = 11 * 60 + 30; minutes <= 20 * 60 + 45; minutes += 15) {
-            setHeld(LocalTime.of(minutes / 60, minutes % 60).toString(), 18);
+            setHeld(LocalTime.of(minutes / 60, minutes % 60).toString(), 20);
         }
 
         Res slots = get(slotsUrl("Burger bò", "1"), login("khach1@example.com"));
@@ -153,9 +155,10 @@ class SlotOrderBlackBoxTest extends BlackBoxBase {
     }
 
     @Test
-    @DisplayName("TC-SLOT-12 Giỏ 21 điểm: báo đơn quá lớn, không khung nào chọn được")
+    @DisplayName("TC-SLOT-12 Giỏ vượt tải bếp còn lại cuối ngày: báo đơn quá lớn, không khung nào chọn được")
     void slot12() throws Exception {
-        Res slots = get(slotsUrl("Burger phô mai đôi", "3"), login("khach1@example.com"));
+        at("20:15");
+        Res slots = get(slotsUrl("Burger phô mai đôi", "9"), login("khach1@example.com"));
 
         assertThat(slots.<List<Boolean>>at("$.slots[*].bookable")).containsOnly(false);
         assertThat((String) slots.at("$.unavailableReason")).isEqualTo("ORDER_TOO_LARGE");
@@ -175,13 +178,15 @@ class SlotOrderBlackBoxTest extends BlackBoxBase {
     }
 
     @Test
-    @DisplayName("TC-SLOT-14 Quota riêng khung 13:00 = 4, giỏ 5 điểm: chỉ 13:00 không đủ chỗ")
+    @DisplayName("TC-SLOT-14 Khoảng ngay trước 13:00 có 4 điểm, bếp vẫn làm kịp nhờ công suất trước đó")
     void slot14() throws Exception {
         setQuotaOverride("13:00", 4);
 
         Res slots = get(slotsUrl("Burger bò", "1"), login("khach1@example.com"));
 
-        assertThat(bookable(slots, "13:00")).isFalse();
+        assertThat(bookable(slots, "13:00"))
+                .as("Có thể dùng công suất sớm hơn khi khoảng 12:45 bị giảm")
+                .isTrue();
         assertThat(bookable(slots, "12:45")).isTrue();
         assertThat(bookable(slots, "13:15")).isTrue();
     }
@@ -245,6 +250,7 @@ class SlotOrderBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-ORD-04 Đơn 10 + đơn 10 vào cùng khung được nhận (đủ 20); đơn nhỏ sau đó hết chỗ")
     void ord04() throws Exception {
+        kitchenUnavailableBefore("11:45");
         MockHttpSession kh1 = login("khach1@example.com");
         MockHttpSession kh2 = login("0901234567");
         assertThat(order(kh1, "12:00", line("Burger bò", 2)).status()).isEqualTo(201);
@@ -562,6 +568,7 @@ class SlotOrderBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-ORD-26 KH2 vừa đặt 15 điểm vào khung 12:00, KH1 đặt 10 điểm: hết chỗ, khung vẫn giữ 15")
     void ord26() throws Exception {
+        kitchenUnavailableBefore("11:45");
         MockHttpSession kh1 = login("khach1@example.com");
         MockHttpSession kh2 = login("0901234567");
         assertThat(slotStarts(get(slotsUrl("Burger bò", "2"), kh1))).contains(slot("12:00"));
@@ -581,6 +588,7 @@ class SlotOrderBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-ORD-27 Giỏ 21 điểm, khung trống: báo đơn quá lớn (khác hết chỗ), quota không đổi")
     void ord27() throws Exception {
+        kitchenUnavailableBefore("11:45");
         Res result = order(login("khach1@example.com"), "12:00", line("Burger phô mai đôi", 3));
 
         assertThat(result.status()).isEqualTo(409);
@@ -592,6 +600,7 @@ class SlotOrderBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-ORD-28 Quota riêng khung 12:00 = 6, giỏ 8 điểm: đơn quá lớn so với quota riêng")
     void ord28() throws Exception {
+        kitchenUnavailableBefore("11:45");
         setQuotaOverride("12:00", 6);
 
         Res result = order(login("khach1@example.com"), "12:00", line("Khoai tây chiên", 4));

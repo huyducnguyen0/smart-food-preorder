@@ -39,6 +39,7 @@ class ConcurrencyMyKitchenBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-CON-01 50 khách đặt đơn 3 điểm vào cùng khung quota 20: đúng 6 đơn, giữ 18, không vượt 20")
     void con01() throws Exception {
+        kitchenUnavailableBefore("11:45");
         setWorkload("Khoai tây chiên", 3);
         List<MockHttpSession> sessions = sessionsFor(createCustomers(50));
         List<Callable<Res>> tasks = new ArrayList<>();
@@ -60,6 +61,7 @@ class ConcurrencyMyKitchenBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-CON-02 Khung còn đúng 10 điểm, hai khách cùng đặt 8 điểm: đúng 1 đơn được nhận")
     void con02() throws Exception {
+        kitchenUnavailableBefore("11:45");
         setWorkload("Khoai tây chiên", 8);
         setHeld("12:00", 10);
         MockHttpSession kh1 = login("khach1@example.com");
@@ -78,6 +80,7 @@ class ConcurrencyMyKitchenBlackBoxTest extends BlackBoxBase {
     @DisplayName(
             "TC-CON-03 60 yêu cầu 1–6 điểm, quota 15: giữ = tổng đơn nhận ≤ 15, đơn bị từ chối đều quá phần còn lại")
     void con03() throws Exception {
+        kitchenUnavailableBefore("11:45");
         setWorkload("Khoai tây chiên", 1);
         setQuotaOverride("12:00", 15);
         List<MockHttpSession> sessions = sessionsFor(createCustomers(60));
@@ -132,8 +135,9 @@ class ConcurrencyMyKitchenBlackBoxTest extends BlackBoxBase {
     }
 
     @Test
-    @DisplayName("TC-CON-05 Hai nhóm khách đặt đồng thời vào hai khung: mỗi khung giữ đúng theo quota riêng")
+    @DisplayName("TC-CON-05 Hai nhóm đặt đồng thời dùng chung công suất bếp còn lại")
     void con05() throws Exception {
+        kitchenUnavailableBefore("11:45");
         setWorkload("Khoai tây chiên", 3);
         List<MockHttpSession> groupA = sessionsFor(createCustomers(10));
         List<MockHttpSession> groupB = sessionsFor(createCustomers(10));
@@ -147,9 +151,9 @@ class ConcurrencyMyKitchenBlackBoxTest extends BlackBoxBase {
 
         concurrently(tasks);
 
-        assertThat(held("12:00")).isEqualTo(18);
-        assertThat(held("12:15")).isEqualTo(18);
-        assertThat(orderCount()).isEqualTo(12);
+        assertThat(held("12:00")).isLessThanOrEqualTo(20);
+        assertThat(held("12:00") + held("12:15")).isEqualTo(39);
+        assertThat(orderCount()).isEqualTo(13);
         assertHeldMatchesOrders();
     }
 
@@ -173,6 +177,7 @@ class ConcurrencyMyKitchenBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-CON-07 Sau các luồng đồng thời: điểm đang giữ của mọi khung = tổng điểm đơn, ≤ quota")
     void con07() throws Exception {
+        kitchenUnavailableBefore("11:45");
         setWorkload("Khoai tây chiên", 3);
         List<MockHttpSession> sessions = sessionsFor(createCustomers(20));
         List<Callable<Res>> tasks = new ArrayList<>();
@@ -185,7 +190,7 @@ class ConcurrencyMyKitchenBlackBoxTest extends BlackBoxBase {
 
         assertHeldMatchesOrders();
         assertThat(held("12:00")).isLessThanOrEqualTo(20);
-        assertThat(held("12:15")).isLessThanOrEqualTo(20);
+        assertThat(held("12:00") + held("12:15")).isLessThanOrEqualTo(40);
     }
 
     // ---------- UC-05 Đơn của tôi ----------
