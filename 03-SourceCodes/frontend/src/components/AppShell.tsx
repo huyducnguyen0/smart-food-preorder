@@ -6,9 +6,9 @@ import { Icon } from './Icon'
 function Brand() {
   return (
     <Link className="brand" to="/">
-      <span className="logo">15</span>
+      <span className="logo logo-snapbite">SB</span>
       <span>
-        <b>Nhóm 15 Food</b>
+        <b>SnapBite</b>
         <small>
           <Icon name="walk" />
           Đặt trước · Tự đến lấy
@@ -39,7 +39,7 @@ export function AppShell() {
       <div className="app wide">
         <header className="k-top">
           <div className="k-top-inner">
-            <span className="logo">15</span>
+            <span className="logo logo-snapbite">SB</span>
             <h1>{user.role === 'KITCHEN' ? 'Hàng chờ bếp' : 'Quầy'}</h1>
             <span className="muted-light">{user.displayName}</span>
             <button type="button" className="btn btn-dark" onClick={handleSignOut}>
@@ -101,10 +101,10 @@ export function AppShell() {
           </NavLink>
         )}
         {user ? (
-          <button type="button" onClick={handleSignOut}>
+          <NavLink to="/account">
             <Icon name="user" />
-            Đăng xuất
-          </button>
+            Tôi
+          </NavLink>
         ) : (
           <NavLink to="/login">
             <Icon name="user" />
