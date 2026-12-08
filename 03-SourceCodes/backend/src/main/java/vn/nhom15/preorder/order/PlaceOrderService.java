@@ -121,6 +121,66 @@ public class PlaceOrderService {
         return new PlaceOrderResult(loadDetail(orderId, customerId), true);
     }
 
+    /**
+     * Đặt nhanh 1 chạm ("Đặt lấy luôn"): tự xếp vào khung sớm nhất còn đủ công suất bếp tính từ thời điểm hiện tại,
+     * vẫn áp dụng đầy đủ khóa khách hàng, chống trùng mã yêu cầu (BR-17), giới hạn đơn mở (BR-37), kiểm tra giá/tình
+     * trạng món (BR-35) và giữ chỗ nguyên tử trên lịch bếp (NFR-01).
+     */
+    @Transactional
+    public PlaceOrderResult placeInstantOrder(long customerId, PlaceInstantOrderCommand command) {
+        rejectDuplicateItems(command.lines());
+
+        orderRepository.lockCustomer(customerId);
+        Optional<Long> existing = orderRepository.findIdByRequest(customerId, command.requestId());
+        if (existing.isPresent()) {
+            return new PlaceOrderResult(loadDetail(existing.get(), customerId), false);
+        }
+
+        LocalDate today = LocalDate.now(clock);
+        int openOrders = orderRepository.countOpenOrders(customerId, today);
+        if (openOrders >= properties.maxOpenOrdersPerCustomer()) {
+            throw new ApiException(
+                            ErrorCode.OPEN_ORDER_LIMIT_REACHED,
+                            "Bạn đã có " + openOrders + " đơn đang chờ, vui lòng nhận đơn trước khi đặt thêm")
+                    .with("openOrders", openOrders)
+                    .with("limit", properties.maxOpenOrdersPerCustomer());
+        }
+
+        Map<Long, MenuItem> items = menuService.findItems(
+                command.lines().stream().map(RequestedLine::menuItemId).toList());
+        checkItems(command.lines(), items);
+
+        List<QuotaLine> quotaLines = command.lines().stream()
+                .map(line -> new QuotaLine(items.get(line.menuItemId()).workloadPoints(), line.quantity()))
+                .toList();
+        QuotaReservation reservation =
+                quotaService.reserveEarliestInstant(today, slotAvailabilityService.instantStartTimes(), quotaLines);
+
+        List<NewOrder.NewOrderLine> orderLines = command.lines().stream()
+                .map(line -> {
+                    MenuItem item = items.get(line.menuItemId());
+                    return new NewOrder.NewOrderLine(item.id(), item.name(), item.price(), line.quantity());
+                })
+                .toList();
+        int total = orderLines.stream()
+                .mapToInt(line -> Math.multiplyExact(line.unitPrice(), line.quantity()))
+                .reduce(0, Math::addExact);
+        long orderId = orderRepository.insert(new NewOrder(
+                customerId,
+                OrderSource.PRE_ORDER,
+                reservation.timeSlotId(),
+                reservation.points(),
+                total,
+                newPickupCode(),
+                command.requestId(),
+                OffsetDateTime.now(clock),
+                orderLines,
+                null,
+                null));
+
+        return new PlaceOrderResult(loadDetail(orderId, customerId), true);
+    }
+
     static void rejectDuplicateItems(List<RequestedLine> lines) {
         Set<Long> seen = new HashSet<>();
         for (RequestedLine line : lines) {
