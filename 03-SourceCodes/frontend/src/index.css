@@ -554,7 +554,7 @@ h1 {
   padding-bottom: 0;
 }
 
-.cart-bar {
+.cart-bar-wrap {
   position: fixed;
   left: 0;
   right: 0;
@@ -562,13 +562,49 @@ h1 {
   z-index: 25;
   max-width: 520px;
   margin: 0 auto;
+}
+
+.cart-bar-error {
+  padding: 0 12px 6px;
+}
+
+.cart-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
+  gap: 10px;
+  padding: 10px 14px;
   background: var(--dark);
   color: #fff;
+}
+
+.cart-bar-summary {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.cart-bar-summary small {
+  opacity: 0.85;
+  font-size: 13px;
+}
+
+.cart-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-compact {
+  padding: 9px 14px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.sticky-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .thumb-sm {
@@ -1328,4 +1364,408 @@ h1 {
 .modal-actions .btn {
   padding: 10px 16px;
   font-size: 14px;
+}
+
+/* Pop-up đăng nhập nổi theo bố cục card bo tròn, giữ bảng màu chủ đạo */
+.login-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(234, 88, 12, 0.34), transparent 52%),
+    radial-gradient(circle at 84% 78%, rgba(194, 65, 12, 0.32), transparent 50%),
+    rgba(28, 25, 23, 0.42);
+  backdrop-filter: blur(8px);
+}
+
+.login-popup-card {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border-radius: 28px;
+  padding: 36px 28px 30px;
+  box-shadow: 0 24px 60px rgba(28, 25, 23, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: loginPopupIn 0.18s ease-out;
+}
+
+@keyframes loginPopupIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.login-popup-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+}
+
+.login-popup-close:hover {
+  background: var(--neutral-bg);
+  color: var(--ink);
+}
+
+.login-popup-close .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.login-popup-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--primary);
+}
+
+.login-popup-sub {
+  margin: -6px 0 6px;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+.login-popup-sub a {
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.login-popup-sub a:hover {
+  text-decoration: underline;
+}
+
+.login-popup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.login-pill-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  height: 48px;
+  border-radius: 999px;
+  border: 1.5px solid #dfd9d2;
+  background: var(--surface);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.login-pill-input:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.login-pill-input.has-error {
+  border-color: var(--danger);
+}
+
+.login-pill-input .icon {
+  width: 19px;
+  height: 19px;
+  color: #9ca3af;
+}
+
+.login-pill-input:focus-within .icon {
+  color: var(--primary);
+}
+
+.login-pill-input input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.login-pill-input input::placeholder {
+  color: #a8a29e;
+}
+
+.login-popup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  margin: 2px 4px 4px;
+}
+
+.login-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-3);
+  cursor: pointer;
+  user-select: none;
+}
+
+.login-remember input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.login-popup-link {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.login-popup-link:hover {
+  text-decoration: underline;
+}
+
+.login-popup-submit {
+  margin-top: 4px;
+  padding: 14px 24px;
+  font-size: 15.5px;
+  background: linear-gradient(135deg, #ea580c, var(--primary));
+  box-shadow: 0 10px 22px rgba(194, 65, 12, 0.28);
+}
+
+.login-popup-submit:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+}
+
+/* Pop-up 2 cột lớn cho web: bên trái giới thiệu SnapBite, bên phải form đăng nhập/đăng ký */
+.auth-split-card {
+  position: relative;
+  width: min(920px, 94vw);
+  min-height: 520px;
+  max-height: 92vh;
+  background: var(--surface);
+  border-radius: 28px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  box-shadow: 0 28px 70px rgba(28, 25, 23, 0.3);
+  animation: loginPopupIn 0.18s ease-out;
+}
+
+.auth-brand-panel {
+  position: relative;
+  padding: 40px 36px;
+  background: linear-gradient(150deg, #ea580c 0%, var(--primary) 42%, var(--dark) 100%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: hidden;
+}
+
+.auth-brand-panel::before,
+.auth-brand-panel::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.auth-brand-panel::before {
+  width: 240px;
+  height: 240px;
+  top: -80px;
+  right: -70px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.auth-brand-panel::after {
+  width: 200px;
+  height: 200px;
+  bottom: -75px;
+  left: -60px;
+  background: rgba(255, 237, 213, 0.1);
+}
+
+.auth-brand-head,
+.auth-brand-body,
+.auth-brand-foot {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-brand-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-brand-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.5px;
+}
+
+.auth-brand-head strong {
+  display: block;
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.auth-brand-head small {
+  opacity: 0.88;
+  font-size: 12.5px;
+}
+
+.auth-brand-body h2 {
+  margin: 0 0 12px;
+  font-size: 26px;
+  line-height: 1.28;
+  font-weight: 800;
+}
+
+.auth-brand-body p {
+  margin: 0 0 22px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: rgba(255, 244, 230, 0.92);
+}
+
+.auth-brand-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-brand-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.auth-brand-points .icon {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: #fed7aa;
+}
+
+.auth-brand-foot {
+  font-size: 12.5px;
+  color: rgba(255, 244, 230, 0.78);
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.auth-form-panel {
+  position: relative;
+  padding: 40px 38px 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow-y: auto;
+}
+
+.auth-mode-switch {
+  display: inline-flex;
+  align-self: flex-start;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px;
+  margin-bottom: 18px;
+  gap: 4px;
+}
+
+.auth-mode-tab {
+  padding: 7px 18px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-3);
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.auth-mode-tab.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+.auth-popup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-form-panel .login-popup-title {
+  font-size: 30px;
+}
+
+.auth-form-panel .login-pill-input {
+  height: 50px;
+}
+
+@media (max-width: 760px) {
+  .auth-split-card {
+    width: min(440px, 95vw);
+    min-height: auto;
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .auth-brand-panel {
+    padding: 24px 22px;
+    gap: 14px;
+  }
+
+  .auth-brand-body h2 {
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+
+  .auth-brand-body p {
+    margin-bottom: 12px;
+    font-size: 13.5px;
+  }
+
+  .auth-brand-points,
+  .auth-brand-foot {
+    display: none;
+  }
+
+  .auth-form-panel {
+    padding: 26px 22px 24px;
+  }
 }

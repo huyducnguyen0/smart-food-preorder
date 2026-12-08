@@ -4,6 +4,7 @@ import { Icon } from '../../components/Icon'
 import { formatMoney } from '../../lib/format'
 import { MAX_QUANTITY, type CartLine } from './cartContext'
 import { useCart } from './useCart'
+import { useInstantOrder } from './useInstantOrder'
 
 function CartRow({ line }: { line: CartLine }) {
   const { setQuantity, remove } = useCart()
@@ -60,6 +61,7 @@ function CartRow({ line }: { line: CartLine }) {
  */
 export function CartPage() {
   const { lines, total } = useCart()
+  const { orderNow, submitting, error } = useInstantOrder('/cart')
   // Thông báo từ màn đặt đơn khi món đổi giá, hết hàng hoặc đơn quá lớn (UC-04 E7, E9).
   const notices = (useLocation().state as { notices?: string[] } | null)?.notices ?? []
 
@@ -99,10 +101,28 @@ export function CartPage() {
         <dd>{formatMoney(total)}</dd>
       </dl>
       <p className="muted">Thanh toán tại quầy khi nhận món.</p>
-      <div className="sticky-action">
-        <Link className="btn btn-primary btn-block" to="/checkout">
+      {error && (
+        <Alert kind="danger">
+          {error.message}{' '}
+          {error.showOrders && (
+            <Link to="/orders" className="alert-link">
+              Xem đơn của tôi
+            </Link>
+          )}
+        </Alert>
+      )}
+      <div className="sticky-action sticky-actions-row">
+        <Link className="btn btn-block" to="/checkout">
           Chọn giờ nhận
         </Link>
+        <button
+          type="button"
+          className="btn btn-primary btn-block"
+          disabled={submitting}
+          onClick={orderNow}
+        >
+          {submitting ? 'Đang đặt...' : 'Đặt lấy luôn'}
+        </button>
       </div>
     </div>
   )

@@ -66,6 +66,17 @@ export function placeOrder(request: PlaceOrderRequest): Promise<OrderDetail> {
   return apiFetch<OrderDetail>('/api/orders', { method: 'POST', body: request })
 }
 
+export type PlaceInstantOrderRequest = {
+  /** Mã yêu cầu của lần đặt lấy luôn; giữ nguyên khi gửi lại để chống tạo đơn trùng (BR-17). */
+  requestId: string
+  lines: { menuItemId: number; quantity: number; unitPrice: number }[]
+}
+
+/** Đặt nhanh 1 chạm ở khung sớm nhất còn đủ công suất bếp (không cần chọn khung giờ trước). */
+export function placeInstantOrder(request: PlaceInstantOrderRequest): Promise<OrderDetail> {
+  return apiFetch<OrderDetail>('/api/orders/instant', { method: 'POST', body: request })
+}
+
 /** Một món đã thay đổi so với giỏ, backend báo kèm lỗi ITEMS_CHANGED (UC-04 E7). */
 export type ItemChange = {
   menuItemId: number

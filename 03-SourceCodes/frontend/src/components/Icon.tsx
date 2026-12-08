@@ -34,6 +34,19 @@ const PATHS = {
       <path d="M12 8v5M12 16h.01" />
     </>
   ),
+  key: (
+    <>
+      <circle cx="8" cy="12" r="3.5" />
+      <path d="M11.5 12H20M17 12v3M20 12v2.5" />
+    </>
+  ),
+  close: <path d="M18 6 6 18M6 6l12 12" />,
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m4 7 8 6 8-6" />
+    </>
+  ),
 }
 
 export type IconName = keyof typeof PATHS

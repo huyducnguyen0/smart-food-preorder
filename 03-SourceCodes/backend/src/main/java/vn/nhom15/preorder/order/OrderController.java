@@ -67,6 +67,19 @@ public class OrderController {
         return ResponseEntity.ok(result.order());
     }
 
+    /** Đặt lấy luôn 1 chạm ở khung sớm nhất bếp làm kịp (201 với đơn mới, 200 nếu gửi lại cùng mã yêu cầu). */
+    @PostMapping("/instant")
+    public ResponseEntity<OrderDetail> placeInstantOrder(
+            @Valid @RequestBody PlaceInstantOrderCommand command, @AuthenticationPrincipal CurrentUser user) {
+        PlaceOrderResult result = placeOrderService.placeInstantOrder(user.id(), command);
+        if (result.created()) {
+            return ResponseEntity.created(
+                            URI.create("/api/orders/" + result.order().id()))
+                    .body(result.order());
+        }
+        return ResponseEntity.ok(result.order());
+    }
+
     /** UC-05 bước 1–2: đơn của khách đang đăng nhập. */
     @GetMapping
     public Map<String, List<OrderSummary>> listMyOrders(@AuthenticationPrincipal CurrentUser user) {

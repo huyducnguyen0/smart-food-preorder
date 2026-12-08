@@ -1,24 +1,31 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { messageOf } from '../../api/errorMessages'
 import { Alert } from '../../components/Alert'
+import { Icon } from '../../components/Icon'
+import { AuthPopupLayout } from './AuthPopupLayout'
 import { homePathOf } from './homePath'
 import { useAuth } from './useAuth'
 
 type FieldErrors = { loginId?: string; password?: string }
 
-/** UC-02 bước 1–6: nhập định danh và mật khẩu; quay về trang đang mở nếu bị chuyển tới từ thao tác cần đăng nhập. */
+/** UC-02 bước 1–6: giao diện đăng nhập dạng pop-up 2 cột (giới thiệu cửa hàng + biểu mẫu). */
 export function LoginPage() {
   const auth = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
+  const [rememberMe, setRememberMe] = useState(true)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const from = (location.state as { from?: string } | null)?.from
+
+  const handleClose = useCallback(() => {
+    navigate('/', { replace: true })
+  }, [navigate])
 
   if (auth.status === 'authenticated') {
     return <Navigate to={from ?? homePathOf(auth.user.role)} replace />
@@ -48,43 +55,75 @@ export function LoginPage() {
   }
 
   return (
-    <>
-      <div className="login-hero" aria-hidden="true" />
-      <form className="content login-form" onSubmit={handleSubmit} noValidate>
-        <h1 className="login-title">Chào bạn</h1>
-        <p className="muted">Đăng nhập để đặt món và theo dõi đơn.</p>
+    <AuthPopupLayout
+      mode="login"
+      titleId="login-popup-title"
+      disabled={submitting}
+      onClose={handleClose}
+    >
+      <form className="auth-popup-form" onSubmit={handleSubmit} noValidate>
+        <h1 id="login-popup-title" className="login-popup-title">
+          Đăng nhập
+        </h1>
+        <p className="login-popup-sub">
+          Chưa có tài khoản? <Link to="/register">Đăng ký tại đây.</Link>
+        </p>
+
         {formError && <Alert kind="danger">{formError}</Alert>}
 
-        <label className="field">
-          <span>Email hoặc số điện thoại</span>
-          <input
-            value={loginId}
-            onChange={(e) => setLoginId(e.target.value)}
-            autoComplete="username"
-            aria-invalid={fieldErrors.loginId ? true : undefined}
-          />
+        <div className="login-popup-field">
+          <div className={`login-pill-input${fieldErrors.loginId ? ' has-error' : ''}`}>
+            <Icon name="user" />
+            <input
+              value={loginId}
+              onChange={(e) => setLoginId(e.target.value)}
+              placeholder="Email hoặc số điện thoại"
+              aria-label="Email hoặc số điện thoại"
+              autoComplete="username"
+              aria-invalid={fieldErrors.loginId ? true : undefined}
+            />
+          </div>
           {fieldErrors.loginId && <small className="field-error">{fieldErrors.loginId}</small>}
-        </label>
+        </div>
 
-        <label className="field">
-          <span>Mật khẩu</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            aria-invalid={fieldErrors.password ? true : undefined}
-          />
+        <div className="login-popup-field">
+          <div className={`login-pill-input${fieldErrors.password ? ' has-error' : ''}`}>
+            <Icon name="key" />
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Mật khẩu"
+              aria-label="Mật khẩu"
+              autoComplete="current-password"
+              aria-invalid={fieldErrors.password ? true : undefined}
+            />
+          </div>
           {fieldErrors.password && <small className="field-error">{fieldErrors.password}</small>}
-        </label>
+        </div>
 
-        <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
+        <div className="login-popup-row">
+          <label className="login-remember">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+            />
+            <span>Ghi nhớ đăng nhập</span>
+          </label>
+          <Link className="login-popup-link" to="/">
+            Xem thực đơn
+          </Link>
+        </div>
+
+        <button
+          type="submit"
+          className="btn btn-primary btn-block login-popup-submit"
+          disabled={submitting}
+        >
           {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
         </button>
-        <p className="muted center">
-          Chưa có tài khoản? <Link to="/register">Đăng ký</Link>
-        </p>
       </form>
-    </>
+    </AuthPopupLayout>
   )
 }

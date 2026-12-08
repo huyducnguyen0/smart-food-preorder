@@ -94,4 +94,39 @@ public class QuotaService {
         }
         return new QuotaReservation(slotId, points);
     }
+
+    /**
+     * Đặt lấy luôn: khóa lịch bếp của ngày, tìm khung sớm nhất còn chỗ trong {@code candidateStarts} và giữ chỗ nguyên
+     * tử trong cùng giao dịch.
+     *
+     * @throws ApiException {@code ORDER_TOO_LARGE} nếu bếp trống hoàn toàn cũng không kịp làm đơn này;
+     *     {@code NO_SLOT_AVAILABLE} nếu hôm nay không còn khung nào đủ chỗ
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public QuotaReservation reserveEarliestInstant(
+            LocalDate date, List<LocalTime> candidateStarts, List<QuotaLine> lines) {
+        int points = orderPoints(lines);
+        storeSettingsRepository.lockShared();
+        storeSettingsRepository.lockKitchenPlan(date);
+
+        KitchenPlanService.Snapshot plan = kitchenPlanService.snapshot();
+        boolean fitsSomeSlot = false;
+        for (LocalTime start : candidateStarts) {
+            KitchenPlanner.Job job = plan.walkInJob(date.atTime(start), points);
+            boolean fitsEmpty = !plan.tooLargeEvenWhenEmpty(job);
+            fitsSomeSlot |= fitsEmpty;
+            if (fitsEmpty && plan.pickupHasRoom(start) && plan.fits(job)) {
+                long slotId = slotRepository.ensureExists(date, start);
+                if (points > 0) {
+                    slotRepository.addHeld(slotId, points);
+                }
+                return new QuotaReservation(slotId, points);
+            }
+        }
+        if (!fitsSomeSlot && !candidateStarts.isEmpty()) {
+            throw new ApiException(
+                    ErrorCode.ORDER_TOO_LARGE, "Đơn quá lớn cho một khung giờ, vui lòng bớt món hoặc liên hệ cửa hàng");
+        }
+        throw new ApiException(ErrorCode.NO_SLOT_AVAILABLE, "Hôm nay không còn khung nào đủ chỗ cho đơn này");
+    }
 }

@@ -1,12 +1,18 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { CurrentUser } from '../../api/auth'
+import * as ordersApi from '../../api/orders'
 import { renderWithAuth } from '../../test/renderWithAuth'
 import type { CartLine } from './cartContext'
 import { CartPage } from './CartPage'
-import { saveCart } from './cartStorage'
+import { loadCart, saveCart } from './cartStorage'
+
+vi.mock('../../api/orders', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../api/orders')>()
+  return { ...actual, placeInstantOrder: vi.fn() }
+})
 
 const customer: CurrentUser = { id: 1, displayName: 'Khách Một', role: 'CUSTOMER' }
 
@@ -29,6 +35,7 @@ const routes = (
   <>
     <Route path="/" element={<p>TRANG THỰC ĐƠN</p>} />
     <Route path="/checkout" element={<p>TRANG CHỌN GIỜ</p>} />
+    <Route path="/orders/:id" element={<p>TRANG CHI TIẾT ĐƠN</p>} />
   </>
 )
 
@@ -107,5 +114,29 @@ describe('CartPage', () => {
     })
 
     expect(screen.getByText('Giỏ hàng đang trống')).toBeInTheDocument()
+  })
+
+  it('bấm Đặt lấy luôn sẽ đặt ngay ở khung sớm nhất, xóa giỏ và mở chi tiết đơn', async () => {
+    vi.mocked(ordersApi.placeInstantOrder).mockResolvedValueOnce({
+      id: 99,
+      pickupCode: 'NOW999',
+      slotStart: '2031-03-05T10:00',
+      slotEnd: '2031-03-05T10:15',
+      status: 'CONFIRMED',
+      paymentStatus: 'UNPAID',
+      paymentMethod: null,
+      totalAmount: 90000,
+      confirmedAt: '2031-03-05T10:02:00+07:00',
+      lines: [
+        { menuItemId: 12, name: 'Burger bò', quantity: 2, unitPrice: 45000, lineTotal: 90000 },
+      ],
+    })
+    renderCart([burger])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Đặt lấy luôn' }))
+
+    expect(ordersApi.placeInstantOrder).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('TRANG CHI TIẾT ĐƠN')).toBeInTheDocument()
+    expect(loadCart(customer.id)).toEqual([])
   })
 })
