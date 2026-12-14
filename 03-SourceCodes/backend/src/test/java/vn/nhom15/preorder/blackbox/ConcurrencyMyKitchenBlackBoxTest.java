@@ -304,6 +304,55 @@ class ConcurrencyMyKitchenBlackBoxTest extends BlackBoxBase {
         return queue.at("$." + group + "[*].id");
     }
 
+    private long placeInstant(MockHttpSession customer) throws Exception {
+        String body = "{\"requestId\":\"" + newRequestId() + "\",\"lines\":[" + line("Burger bò", 1) + "]}";
+        Res placed = post("/api/orders/instant", customer, body);
+        assertThat(placed.status()).as(placed.body()).isEqualTo(201);
+        assertThat(placed.json("$.status")).isEqualTo("PENDING_CONFIRMATION");
+        assertThat(placed.has("$.confirmExpiresAt")).isTrue();
+        assertThat(held("11:00")).isEqualTo(5);
+        return id(placed);
+    }
+
+    @Test
+    void instantConfirmationBeforeDeadlineSurvivesCustomerTimeout() throws Exception {
+        MockHttpSession customer = login("khach1@example.com");
+        MockHttpSession kitchen = login("bep1@example.com");
+        long id = placeInstant(customer);
+        at("11:00:59");
+        assertThat(ids(get("/api/kitchen/queue", kitchen), "pendingConfirmation"))
+                .containsExactly((int) id);
+        assertThat(post("/api/kitchen/orders/" + id + "/confirm", kitchen, null).status())
+                .isEqualTo(200);
+        at("11:01");
+        Res timeout = post("/api/orders/" + id + "/timeout", customer, null);
+        assertThat(timeout.json("$.status")).isEqualTo("CONFIRMED");
+        assertThat(statusOf(id)).isEqualTo("CONFIRMED");
+        assertThat(held("11:00")).isEqualTo(5);
+    }
+
+    @Test
+    void instantConfirmationAtDeadlineExpiresAndReleasesQuota() throws Exception {
+        long id = placeInstant(login("khach1@example.com"));
+        MockHttpSession kitchen = login("bep1@example.com");
+        at("11:01");
+        assertThat(post("/api/kitchen/orders/" + id + "/confirm", kitchen, null).status())
+                .isEqualTo(409);
+        assertThat(statusOf(id)).isEqualTo("CANCELLED");
+        assertThat(held("11:00")).isZero();
+    }
+
+    @Test
+    void instantRejectionReleasesQuotaOnlyOnce() throws Exception {
+        long id = placeInstant(login("khach1@example.com"));
+        MockHttpSession kitchen = login("bep1@example.com");
+        String reject = "/api/kitchen/orders/" + id + "/reject";
+        assertThat(post(reject, kitchen, null).status()).isEqualTo(200);
+        assertThat(statusOf(id)).isEqualTo("CANCELLED");
+        assertThat(held("11:00")).isZero();
+        assertThat(post(reject, kitchen, null).status()).isEqualTo(409);
+    }
+
     /** Đặt đơn lúc 09:00 rồi chuyển đồng hồ về giờ cần xem. */
     private long placeEarly(MockHttpSession session, String slotHhmm, String confirmedAt, String... lines)
             throws Exception {

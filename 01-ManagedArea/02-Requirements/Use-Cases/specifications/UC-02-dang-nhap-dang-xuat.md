@@ -25,7 +25,7 @@ Trạng thái: Đặc tả cho Sprint 1, lập ở T-05 ngày 2026-10-10; ngư�
 6. Hệ thống: chuyển người dùng tới màn hình chính của vai trò; nếu được chuyển tới từ một thao tác cần đăng nhập (E4) thì quay về trang trước đó. Màn hình chính từng vai trò: khách, quầy, quản lý vào Menu; bếp vào Hàng chờ bếp ([UI Prototype](../../../03-Design/UI-Prototype/README.md) mục 2, T-11).
 
 **Đăng xuất**
-7. Người dùng: chọn "Đăng xuất".
+7. Khách vào mục “Tôi” (`/account`), chọn “Đăng xuất” rồi xác nhận. Nếu đóng hộp thoại thì phiên vẫn còn hiệu lực. Nhân viên và quản lý chọn “Đăng xuất” trên thanh điều hướng.
 8. Hệ thống: hủy phiên đăng nhập và chuyển về trang menu. Sau đó mọi thao tác cần đăng nhập đều bị từ chối cho tới khi đăng nhập lại.
 
 ## Alternative Flow

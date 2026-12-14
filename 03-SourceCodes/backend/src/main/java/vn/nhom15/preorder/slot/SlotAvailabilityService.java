@@ -171,6 +171,12 @@ public class SlotAvailabilityService {
         }
     }
 
+    /** Danh sách khung từ khung hiện tại tới cuối giờ mở cửa cho chế độ đặt lấy luôn. */
+    public List<LocalTime> instantStartTimes() {
+        storeSettingsRepository.lockShared();
+        return walkInStartTimes(storeSettingsRepository.get(), LocalDateTime.now(clock));
+    }
+
     /** Khung hôm nay chưa kết thúc: từ khung hiện tại tới khung cuối trong giờ mở cửa. */
     private List<LocalTime> walkInStartTimes(StoreSettings settings, LocalDateTime now) {
         List<LocalTime> result = new ArrayList<>();
