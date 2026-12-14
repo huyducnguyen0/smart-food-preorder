@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { dateOf, slotRange, STATUS_LABELS, timeOf } from './orderLabels'
 
 describe('orderLabels', () => {
-  it('tên sáu trạng thái hiển thị cho khách khớp SRS B.5 và UC-05', () => {
+  it('hiển thị đúng tên trạng thái đơn đặt trước và đơn lấy ngay cho khách', () => {
     expect(STATUS_LABELS).toEqual({
+      PENDING_CONFIRMATION: 'Chờ bếp xác nhận',
       CONFIRMED: 'Đã xác nhận',
       PREPARING: 'Đang chuẩn bị',
       READY: 'Sẵn sàng nhận',
