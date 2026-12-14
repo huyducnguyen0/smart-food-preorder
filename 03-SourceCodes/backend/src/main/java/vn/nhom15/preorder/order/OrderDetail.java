@@ -22,6 +22,8 @@ import java.util.List;
  * @param cancelReason lý do cửa hàng hủy đơn (BR-24); null nếu không bị cửa hàng hủy
  * @param cancelDeadline hạn khách tự hủy: giờ bắt đầu khung trừ cửa sổ chuẩn bị (BR-23); khách chỉ hủy được trước mốc
  *     này và khi cửa hàng chưa bắt đầu làm, chưa thu tiền
+ * @param confirmExpiresAt hạn bếp xác nhận đơn đặt lấy ngay (60 giây sau khi đặt); null nếu đơn không ở trạng thái
+ *     {@code PENDING_CONFIRMATION}
  */
 public record OrderDetail(
         long id,
@@ -35,13 +37,18 @@ public record OrderDetail(
         OffsetDateTime confirmedAt,
         List<OrderLineView> lines,
         String cancelReason,
-        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime cancelDeadline) {
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime cancelDeadline,
+        OffsetDateTime confirmExpiresAt) {
 
     /**
-     * Bản sao cho khách: thời điểm xác nhận theo múi giờ cửa hàng (cùng thời điểm, khác cách viết) và hạn tự hủy tính
-     * theo cửa sổ chuẩn bị.
+     * Bản sao cho khách: thời điểm xác nhận theo múi giờ cửa hàng (cùng thời điểm, khác cách viết), hạn tự hủy tính
+     * theo cửa sổ chuẩn bị và hạn bếp xác nhận đơn đặt lấy ngay (60 giây).
      */
     public OrderDetail inZone(ZoneId zone, int prepWindowMinutes) {
+        OffsetDateTime confirmedInZone = confirmedAt.atZoneSameInstant(zone).toOffsetDateTime();
+        OffsetDateTime expiresAt = status == OrderStatus.PENDING_CONFIRMATION
+                ? confirmedInZone.plusSeconds(OrderCancellationService.INSTANT_CONFIRM_TIMEOUT_SECONDS)
+                : null;
         return new OrderDetail(
                 id,
                 pickupCode,
@@ -51,9 +58,10 @@ public record OrderDetail(
                 paymentStatus,
                 paymentMethod,
                 totalAmount,
-                confirmedAt.atZoneSameInstant(zone).toOffsetDateTime(),
+                confirmedInZone,
                 lines,
                 cancelReason,
-                slotStart.minusMinutes(prepWindowMinutes));
+                slotStart.minusMinutes(prepWindowMinutes),
+                expiresAt);
     }
 }

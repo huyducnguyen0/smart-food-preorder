@@ -4,6 +4,7 @@ import { Route } from 'react-router'
 import { vi } from 'vitest'
 import { describe, expect, it } from 'vitest'
 import type { CurrentUser } from '../api/auth'
+import { AccountPage } from '../features/auth/AccountPage'
 import { saveCart } from '../features/cart/cartStorage'
 import { renderWithAuth } from '../test/renderWithAuth'
 import { AppShell } from './AppShell'
@@ -21,15 +22,16 @@ describe('AppShell', () => {
     expect(tabs).toHaveTextContent('Thực đơn')
     expect(tabs).toHaveTextContent('Đăng nhập')
     expect(tabs).not.toHaveTextContent('Đơn của tôi')
-    expect(tabs).not.toHaveTextContent('Đăng xuất')
+    expect(tabs).not.toHaveTextContent('Tôi')
   })
 
-  it('khách đã đăng nhập thấy Thực đơn, Đơn của tôi và Đăng xuất', () => {
+  it('khách đã đăng nhập thấy Thực đơn, Đơn của tôi và tab Tôi', () => {
     renderWithAuth(<AppShell />, { auth: { user: customer } })
 
     const tabs = screen.getByRole('navigation', { name: 'Điều hướng chính' })
     expect(tabs).toHaveTextContent('Đơn của tôi')
-    expect(tabs).toHaveTextContent('Đăng xuất')
+    expect(tabs).toHaveTextContent('Tôi')
+    expect(screen.getByRole('link', { name: 'Tôi' })).toHaveAttribute('href', '/account')
     expect(tabs).not.toHaveTextContent('Đăng nhập')
   })
 
@@ -63,15 +65,27 @@ describe('AppShell', () => {
     expect(screen.queryByRole('link', { name: /Giỏ hàng/ })).not.toBeInTheDocument()
   })
 
-  it('đăng xuất thì gọi backend và về trang menu (UC-02 bước 7–8)', async () => {
+  it('đăng xuất từ trang Tôi mở pop-up xác nhận, hủy thì ở lại, xác nhận thì đăng xuất (UC-02 bước 7–8)', async () => {
     const signOut = vi.fn().mockResolvedValue(undefined)
-    renderWithAuth(<AppShell />, {
-      path: '/orders',
+    renderWithAuth(<AccountPage />, {
+      path: '/account',
       auth: { user: customer, signOut },
       extraRoutes: <Route path="/" element={<p>TRANG MENU</p>} />,
     })
 
+    expect(screen.getByRole('heading', { name: 'Khách Một' })).toBeInTheDocument()
+    expect(screen.getByText('Khách hàng')).toBeInTheDocument()
+
+    // Bấm Đăng xuất -> hiện pop-up, bấm Ở lại -> không đăng xuất
     await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Xác nhận đăng xuất')
+    await userEvent.click(screen.getByRole('button', { name: 'Ở lại' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(signOut).not.toHaveBeenCalled()
+
+    // Bấm Đăng xuất -> Xác nhận đăng xuất -> gọi signOut và về trang menu
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận đăng xuất' }))
 
     expect(signOut).toHaveBeenCalledTimes(1)
     expect(await screen.findByText('TRANG MENU')).toBeInTheDocument()

@@ -100,7 +100,11 @@ Tiền tố `/api`. JSON, tên trường camelCase. Giờ có ngày dạng ISO-8
 | `POST /api/orders` | `CUSTOMER` | UC-04 bước 7–11 | Đặt đơn |
 | `GET /api/orders` | `CUSTOMER` | UC-05 bước 1–2 | Đơn của khách đang đăng nhập |
 | `GET /api/orders/{id}` | `CUSTOMER` | UC-05 bước 3–4, UC-04 bước 11 | Chi tiết một đơn của mình |
-| `GET /api/kitchen/queue` | `KITCHEN` | UC-12.1 | Hàng chờ bếp ba nhóm |
+| `POST /api/orders/instant` | `CUSTOMER` | UC-04 A3 | Nhận `requestId` và `lines`, chọn khung, trả đơn chờ bếp với hạn `confirmExpiresAt` |
+| `POST /api/orders/{id}/timeout` | `CUSTOMER` | UC-04 A3 | Hủy yêu cầu còn chờ của chính khách khi đổi sang chọn giờ hoặc hết hạn. Nếu đã xử lý thì trả trạng thái hiện tại |
+| `GET /api/kitchen/queue` | `KITCHEN` | UC-12.1 | Nhóm chờ xác nhận và ba nhóm chế biến |
+| `POST /api/kitchen/orders/{id}/confirm` | `KITCHEN` | UC-12.1 | Xác nhận yêu cầu lấy ngay còn hạn |
+| `POST /api/kitchen/orders/{id}/reject` | `KITCHEN` | UC-12.1 | Từ chối yêu cầu, có thể gửi `reason`, hoàn quota |
 | `POST /api/kitchen/orders/{id}/start` | `KITCHEN` | UC-12.2 bước 4–5 | `CONFIRMED → PREPARING` |
 | `POST /api/kitchen/orders/{id}/complete` | `KITCHEN` | UC-12.2 bước 6–7 | `PREPARING → READY` |
 | `GET /api/counter/orders` | `COUNTER`, `MANAGER` | UC-08 bước 2 | Đơn hôm nay đang xử lý, kèm số tiền cần thu |
@@ -164,6 +168,7 @@ Chỉ có món đang bán; `available = false` là tạm hết. Không trả đi
 **`GET /api/kitchen/queue`** → 200
 ```json
 { "serverTime": "2026-10-17T11:20:05+07:00",
+  "pendingConfirmation": [KitchenOrder],
   "preparing": [KitchenOrder], "dueSoon": [KitchenOrder], "upcoming": [KitchenOrder] }
 ```
 `KitchenOrder`: `id`, `pickupCode`, `slotStart`, `slotEnd`, `source` (`PRE_ORDER`/`WALK_IN`), `confirmedAt`, `late` (BR-26), `lines` gồm `name`, `quantity`. Không có giá và thanh toán (UC-12 Ghi chú). `start`/`complete` trả 200 `{ "id": 41, "status": "PREPARING" }`.

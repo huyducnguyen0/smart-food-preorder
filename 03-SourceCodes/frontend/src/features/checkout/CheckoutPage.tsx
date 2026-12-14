@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { messageOf } from '../../api/errorMessages'
 import { ApiError } from '../../api/client'
 import {
@@ -47,6 +47,7 @@ function itemChangesOf(error: ApiError): ItemChange[] {
 export function CheckoutPage() {
   const { lines, total, reprice, clear } = useCart()
   const navigate = useNavigate()
+  const locationNotice = (useLocation().state as { notice?: string } | null)?.notice ?? null
   const [requestId] = useState(() => crypto.randomUUID())
   const [slots, setSlots] = useState<SlotsState>({ kind: 'loading' })
   const [selected, setSelected] = useState<string | null>(null)
@@ -170,6 +171,8 @@ export function CheckoutPage() {
   return (
     <div className="content">
       <h1>Chọn giờ nhận</h1>
+
+      {locationNotice && <Alert kind="warning">{locationNotice}</Alert>}
 
       {slots.kind === 'loading' && (
         <p className="muted center" role="status">
