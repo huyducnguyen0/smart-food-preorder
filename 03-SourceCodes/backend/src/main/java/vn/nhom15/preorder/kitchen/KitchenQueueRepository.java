@@ -38,7 +38,7 @@ public class KitchenQueueRepository {
                         FROM order_lines l
                         JOIN orders o ON o.id = l.order_id
                         JOIN time_slots s ON s.id = o.time_slot_id
-                        WHERE s.slot_date = ? AND o.status IN ('CONFIRMED', 'PREPARING')
+                        WHERE s.slot_date = ? AND o.status IN ('PENDING_CONFIRMATION', 'CONFIRMED', 'PREPARING')
                         ORDER BY l.id
                         """,
                 rs -> {
@@ -52,7 +52,7 @@ public class KitchenQueueRepository {
                 """
                         SELECT o.id, o.pickup_code, s.start_time, o.source, o.status, o.confirmed_at
                         FROM orders o JOIN time_slots s ON s.id = o.time_slot_id
-                        WHERE s.slot_date = ? AND o.status IN ('CONFIRMED', 'PREPARING')
+                        WHERE s.slot_date = ? AND o.status IN ('PENDING_CONFIRMATION', 'CONFIRMED', 'PREPARING')
                         ORDER BY s.start_time, o.confirmed_at, o.id
                         """,
                 (rs, rowNum) -> {
@@ -69,6 +69,7 @@ public class KitchenQueueRepository {
                                     rs.getObject("confirmed_at", OffsetDateTime.class),
                                     false,
                                     start.minusMinutes(prepWindowMinutes),
+                                    null,
                                     null,
                                     List.copyOf(linesByOrder.getOrDefault(id, List.of()))));
                 },

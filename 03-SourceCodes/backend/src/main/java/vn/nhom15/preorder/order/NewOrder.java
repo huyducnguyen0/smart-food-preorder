@@ -24,6 +24,7 @@ public record NewOrder(
         Long customerId,
         OrderSource source,
         long timeSlotId,
+        OrderStatus initialStatus,
         int workloadPoints,
         int totalAmount,
         String pickupCode,
@@ -32,6 +33,34 @@ public record NewOrder(
         List<NewOrderLine> lines,
         Long createdBy,
         PaymentMethod paidWith) {
+
+    /** Mặc định trạng thái ban đầu là {@code CONFIRMED} cho pre-order theo khung và walk-in. */
+    public NewOrder(
+            Long customerId,
+            OrderSource source,
+            long timeSlotId,
+            int workloadPoints,
+            int totalAmount,
+            String pickupCode,
+            UUID requestId,
+            OffsetDateTime confirmedAt,
+            List<NewOrderLine> lines,
+            Long createdBy,
+            PaymentMethod paidWith) {
+        this(
+                customerId,
+                source,
+                timeSlotId,
+                OrderStatus.CONFIRMED,
+                workloadPoints,
+                totalAmount,
+                pickupCode,
+                requestId,
+                confirmedAt,
+                lines,
+                createdBy,
+                paidWith);
+    }
 
     /** Một dòng đơn sắp chèn. */
     public record NewOrderLine(long menuItemId, String itemName, int unitPrice, int quantity) {}

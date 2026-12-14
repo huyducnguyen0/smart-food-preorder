@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.nhom15.preorder.config.OrderingProperties;
 import vn.nhom15.preorder.order.LateRule;
+import vn.nhom15.preorder.order.OrderCancellationService;
 import vn.nhom15.preorder.order.OrderSource;
 import vn.nhom15.preorder.order.OrderStatus;
 import vn.nhom15.preorder.slot.KitchenPlanService;
@@ -46,6 +47,7 @@ public class KitchenService {
         OffsetDateTime serverTime = OffsetDateTime.now(clock);
         LocalDateTime now = LocalDateTime.now(clock);
 
+        List<KitchenOrder> pendingConfirmation = new ArrayList<>();
         List<KitchenOrder> preparing = new ArrayList<>();
         List<KitchenOrder> dueSoon = new ArrayList<>();
         List<KitchenOrder> upcoming = new ArrayList<>();
@@ -55,6 +57,14 @@ public class KitchenService {
         for (KitchenQueueRepository.ActiveOrder active : repository.findActiveOrders(
                 now.toLocalDate(), properties.slotMinutes(), properties.prepWindowMinutes())) {
             KitchenOrder found = active.order();
+            if (active.status() == OrderStatus.PENDING_CONFIRMATION) {
+                OffsetDateTime confirmedInZone =
+                        found.confirmedAt().atZoneSameInstant(clock.getZone()).toOffsetDateTime();
+                OffsetDateTime expiresAt =
+                        confirmedInZone.plusSeconds(OrderCancellationService.INSTANT_CONFIRM_TIMEOUT_SECONDS);
+                pendingConfirmation.add(finish(found, false, found.slotStart(), null, expiresAt));
+                continue;
+            }
             LocalDateTime planned = plannedStart.get(found.id());
             LocalDateTime prepareFrom =
                     planned != null && planned.isBefore(found.prepareFrom()) ? planned : found.prepareFrom();
@@ -68,14 +78,15 @@ public class KitchenService {
                     found,
                     LateRule.isLate(active.status(), found.source(), found.slotStart(), found.slotEnd(), now),
                     prepareFrom,
-                    startAllowedFrom);
+                    startAllowedFrom,
+                    null);
             switch (groupOf(active.status(), prepareFrom, now)) {
                 case PREPARING -> preparing.add(order);
                 case DUE_SOON -> dueSoon.add(order);
                 case UPCOMING -> upcoming.add(order);
             }
         }
-        return new KitchenQueue(serverTime, preparing, dueSoon, upcoming);
+        return new KitchenQueue(serverTime, pendingConfirmation, preparing, dueSoon, upcoming);
     }
 
     /**
@@ -92,7 +103,11 @@ public class KitchenService {
 
     /** Đặt cờ trễ và viết thời điểm xác nhận theo múi giờ cửa hàng (database trả theo múi giờ của kết nối). */
     private KitchenOrder finish(
-            KitchenOrder order, boolean late, LocalDateTime prepareFrom, LocalDateTime startAllowedFrom) {
+            KitchenOrder order,
+            boolean late,
+            LocalDateTime prepareFrom,
+            LocalDateTime startAllowedFrom,
+            OffsetDateTime confirmExpiresAt) {
         return new KitchenOrder(
                 order.id(),
                 order.pickupCode(),
@@ -103,6 +118,7 @@ public class KitchenService {
                 late,
                 prepareFrom,
                 startAllowedFrom,
+                confirmExpiresAt,
                 order.lines());
     }
 }

@@ -19,7 +19,7 @@ public class OrderRepository {
             INSERT INTO orders (customer_id, source, time_slot_id, status, payment_status, workload_points,
                                 total_amount, pickup_code, request_id, confirmed_at, created_by, payment_method,
                                 paid_at, paid_by)
-            VALUES (?, ?, ?, 'CONFIRMED', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             RETURNING id
             """;
 
@@ -39,6 +39,18 @@ public class OrderRepository {
      */
     public void lockCustomer(long customerId) {
         jdbcTemplate.queryForList("SELECT id FROM user_accounts WHERE id = ? FOR UPDATE", Long.class, customerId);
+    }
+
+    /**
+     * Bếp xác nhận tiếp nhận đơn đặt lấy ngay ({@code PENDING_CONFIRMATION → CONFIRMED}). Hai người cùng bấm: câu thứ
+     * hai thấy trạng thái mới nên trả false.
+     */
+    public boolean markConfirmed(long orderId, long staffId, OffsetDateTime at) {
+        return jdbcTemplate.update("""
+                                UPDATE orders
+                                SET status = 'CONFIRMED', kitchen_confirmed_at = ?, kitchen_confirmed_by = ?
+                                WHERE id = ? AND status = 'PENDING_CONFIRMATION'
+                                """, at, staffId, orderId) > 0;
     }
 
     /**
@@ -122,7 +134,7 @@ public class OrderRepository {
     /** Ảnh chụp trạng thái đơn và tình trạng thanh toán, để giải thích vì sao một thao tác bị từ chối. */
     public record PaymentState(OrderStatus status, String paymentStatus) {}
 
-    /** Ảnh chụp một đơn đang bị khóa để đổi trạng thái (hủy, không đến nhận). */
+    /** Ảnh chụp một đơn đang bị khóa để đổi trạng thái (hủy, không đến nhận, hết hạn chờ bếp). */
     public record LockedOrder(
             long id,
             Long customerId,
@@ -131,7 +143,8 @@ public class OrderRepository {
             long timeSlotId,
             int workloadPoints,
             LocalDateTime slotStart,
-            boolean paid) {}
+            boolean paid,
+            OffsetDateTime confirmedAt) {}
 
     /**
      * Khóa dòng đơn đến hết giao dịch và đọc những gì cần để quyết định hủy hay đánh dấu không đến nhận. Bếp đổi trạng
@@ -142,7 +155,7 @@ public class OrderRepository {
                 .query(
                         """
                                 SELECT o.id, o.customer_id, o.source, o.status, o.time_slot_id, o.workload_points,
-                                       s.slot_date, s.start_time, o.payment_status
+                                       s.slot_date, s.start_time, o.payment_status, o.confirmed_at
                                 FROM orders o JOIN time_slots s ON s.id = o.time_slot_id
                                 WHERE o.id = ?
                                 FOR UPDATE OF o
@@ -157,10 +170,20 @@ public class OrderRepository {
                                 LocalDateTime.of(
                                         rs.getObject("slot_date", LocalDate.class),
                                         rs.getObject("start_time", LocalTime.class)),
-                                "PAID".equals(rs.getString("payment_status"))),
+                                "PAID".equals(rs.getString("payment_status")),
+                                rs.getObject("confirmed_at", OffsetDateTime.class)),
                         orderId)
                 .stream()
                 .findFirst();
+    }
+
+    /** Các đơn đặt lấy ngay đang chờ bếp xác nhận đã quá mốc {@code cutoff}. */
+    public List<Long> findTimedOutPendingIds(OffsetDateTime cutoff) {
+        return jdbcTemplate.queryForList("""
+                        SELECT id FROM orders
+                        WHERE status = 'PENDING_CONFIRMATION' AND confirmed_at <= ?
+                        ORDER BY id
+                        """, Long.class, cutoff);
     }
 
     /** Ghi hủy đơn đã khóa; {@code reason} null khi khách tự hủy. */
@@ -206,7 +229,8 @@ public class OrderRepository {
     public int countOpenOrders(long customerId, LocalDate today) {
         Integer count = jdbcTemplate.queryForObject("""
                         SELECT count(*) FROM orders o JOIN time_slots s ON s.id = o.time_slot_id
-                        WHERE o.customer_id = ? AND o.status IN ('CONFIRMED', 'PREPARING', 'READY')
+                        WHERE o.customer_id = ?
+                          AND o.status IN ('PENDING_CONFIRMATION', 'CONFIRMED', 'PREPARING', 'READY')
                           AND s.slot_date >= ?
                         """, Integer.class, customerId, today);
         return Objects.requireNonNull(count);
@@ -225,6 +249,7 @@ public class OrderRepository {
                 order.customerId(),
                 order.source().name(),
                 order.timeSlotId(),
+                order.initialStatus().name(),
                 order.paidWith() == null ? "UNPAID" : "PAID",
                 order.workloadPoints(),
                 order.totalAmount(),
@@ -257,9 +282,12 @@ public class OrderRepository {
                                o.total_amount
                         FROM orders o JOIN time_slots s ON s.id = o.time_slot_id
                         WHERE o.customer_id = ?
-                        ORDER BY CASE WHEN o.status IN ('CONFIRMED', 'PREPARING', 'READY') THEN 0 ELSE 1 END,
-                                 CASE WHEN o.status IN ('CONFIRMED', 'PREPARING', 'READY')
-                                      THEN s.slot_date + s.start_time END,
+                        ORDER BY CASE
+                                     WHEN o.status IN ('PENDING_CONFIRMATION', 'CONFIRMED', 'PREPARING', 'READY')
+                                     THEN 0 ELSE 1 END,
+                                 CASE
+                                     WHEN o.status IN ('PENDING_CONFIRMATION', 'CONFIRMED', 'PREPARING', 'READY')
+                                     THEN s.slot_date + s.start_time END,
                                  o.confirmed_at DESC, o.id DESC
                         """,
                 (rs, rowNum) -> {
@@ -333,6 +361,7 @@ public class OrderRepository {
                                     rs.getObject("confirmed_at", OffsetDateTime.class),
                                     lines,
                                     rs.getString("cancel_reason"),
+                                    null,
                                     null);
                         },
                         orderId,

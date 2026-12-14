@@ -46,6 +46,7 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<OrderDetail> placeOrder(
             @Valid @RequestBody PlaceOrderCommand command, @AuthenticationPrincipal CurrentUser user) {
+        cancellationService.expireTimedOutPendingOrders();
         PlaceOrderResult result;
         try {
             result = placeOrderService.placeOrder(user.id(), command);
@@ -71,6 +72,7 @@ public class OrderController {
     @PostMapping("/instant")
     public ResponseEntity<OrderDetail> placeInstantOrder(
             @Valid @RequestBody PlaceInstantOrderCommand command, @AuthenticationPrincipal CurrentUser user) {
+        cancellationService.expireTimedOutPendingOrders();
         PlaceOrderResult result = placeOrderService.placeInstantOrder(user.id(), command);
         if (result.created()) {
             return ResponseEntity.created(
@@ -83,12 +85,14 @@ public class OrderController {
     /** UC-05 bước 1–2: đơn của khách đang đăng nhập. */
     @GetMapping
     public Map<String, List<OrderSummary>> listMyOrders(@AuthenticationPrincipal CurrentUser user) {
+        cancellationService.expireTimedOutPendingOrders();
         return Map.of("orders", myOrderService.listOrders(user.id()));
     }
 
     /** UC-05 bước 3–4: chi tiết một đơn của mình; đơn của người khác trả 404 như đơn không tồn tại (E1). */
     @GetMapping("/{id}")
     public OrderDetail getMyOrder(@PathVariable long id, @AuthenticationPrincipal CurrentUser user) {
+        cancellationService.expireTimedOutPendingOrders();
         return myOrderService.getOrder(user.id(), id);
     }
 
@@ -99,5 +103,14 @@ public class OrderController {
     @PostMapping("/{id}/cancel")
     public StatusResult cancel(@PathVariable long id, @AuthenticationPrincipal CurrentUser user) {
         return new StatusResult(id, cancellationService.cancelByCustomer(id, user.id()));
+    }
+
+    /**
+     * Hết 1 phút chờ bếp xác nhận (hoặc khách chủ động đổi sang chọn khung giờ): hủy yêu cầu lấy ngay đang chờ và hoàn
+     * quota; nếu bếp vừa xác nhận thì giữ nguyên trạng thái hiện tại.
+     */
+    @PostMapping("/{id}/timeout")
+    public StatusResult timeout(@PathVariable long id, @AuthenticationPrincipal CurrentUser user) {
+        return new StatusResult(id, cancellationService.cancelPendingForSlotFallback(id, user.id()));
     }
 }
