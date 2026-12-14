@@ -16,7 +16,7 @@ Khách đã đăng nhập với vai trò Khách (UC-02).
 
 ## Main Flow
 1. Khách: mở "Đơn của tôi" (từ menu điều hướng, hoặc từ màn kết quả đặt đơn UC-04 bước 11).
-2. Hệ thống: hiển thị **chỉ các đơn của khách đang đăng nhập**: đơn chưa kết thúc (`CONFIRMED`, `PREPARING`, `READY`) ở trên, sắp theo giờ nhận tăng dần; sau đó các đơn đã kết thúc, mới nhất trước. Mỗi đơn có: mã nhận, ngày, khung nhận, trạng thái, trạng thái thanh toán, tổng tiền.
+2. Hệ thống chỉ hiển thị đơn của khách đang đăng nhập. Đơn chưa kết thúc (`PENDING_CONFIRMATION`, `CONFIRMED`, `PREPARING`, `READY`) ở trên, sắp theo giờ nhận tăng dần. Đơn đã kết thúc ở dưới, mới nhất trước. Mỗi đơn có mã nhận, ngày, khung nhận, trạng thái, trạng thái thanh toán và tổng tiền.
 3. Khách: chọn một đơn.
 4. Hệ thống: hiển thị chi tiết: từng món với số lượng và giá đã lưu khi xác nhận, tổng tiền, khung nhận, trạng thái, **mã nhận**, trạng thái thanh toán (`UNPAID` kèm nhắc "Thanh toán tại quầy khi nhận", hoặc `PAID` kèm phương thức), thời điểm đặt. Đơn bị cửa hàng hủy hiển thị **lý do hủy** (BR-24).
 5. Khách: tải lại trang để xem trạng thái mới nhất.
@@ -24,6 +24,7 @@ Khách đã đăng nhập với vai trò Khách (UC-02).
 Tên trạng thái hiển thị cho khách:
 | Trạng thái (SRS B.5) | Hiển thị | Ghi chú cho khách |
 |---|---|---|
+| `PENDING_CONFIRMATION` | Chờ bếp xác nhận | Chi tiết đơn đếm ngược 60 giây và cập nhật mỗi 2 giây khi đang chờ |
 | `CONFIRMED` | Đã xác nhận | Cửa hàng đã nhận đơn, sẽ chuẩn bị gần giờ nhận |
 | `PREPARING` | Đang chuẩn bị | |
 | `READY` | Sẵn sàng nhận | Tới quầy, đọc mã nhận, thanh toán nếu chưa |

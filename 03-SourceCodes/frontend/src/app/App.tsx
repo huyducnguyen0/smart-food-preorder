@@ -4,6 +4,7 @@ import { AdminDashboardPage, AdminHubPage } from '../features/admin/AdminDashboa
 import { AdminMenuPage } from '../features/admin/AdminMenuPage'
 import { AdminSlotsPage } from '../features/admin/AdminSlotsPage'
 import { AdminStaffPage } from '../features/admin/AdminStaffPage'
+import { AccountPage } from '../features/auth/AccountPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { useAuth } from '../features/auth/useAuth'
@@ -54,6 +55,14 @@ export function App() {
         <Route index element={<Home />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route
+          path="account"
+          element={
+            <RequireRole roles={['CUSTOMER', 'COUNTER', 'KITCHEN', 'MANAGER']}>
+              <AccountPage />
+            </RequireRole>
+          }
+        />
         <Route
           path="admin/menu"
           element={

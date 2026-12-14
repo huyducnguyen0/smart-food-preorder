@@ -127,6 +127,7 @@ describe('OrderDetailPage (UC-05 bước 3–5, E1, E3)', () => {
         <>
           <Route path="/orders/:id" element={<OrderDetailPage />} />
           <Route path="/orders" element={<p>TRANG ĐƠN CỦA TÔI</p>} />
+          <Route path="/checkout" element={<p>TRANG CHỌN KHUNG GIỜ</p>} />
         </>
       ),
     })
@@ -166,21 +167,45 @@ describe('OrderDetailPage (UC-05 bước 3–5, E1, E3)', () => {
     expect(await screen.findByText('K7M3QX')).toBeInTheDocument()
   })
 
-  it('tải lại trạng thái lấy dữ liệu mới nhất (bước 5)', async () => {
-    vi.mocked(ordersApi.fetchOrder)
-      .mockResolvedValueOnce(detail)
-      .mockResolvedValueOnce({
-        ...detail,
-        status: 'PICKED_UP',
-        paymentStatus: 'PAID',
-        paymentMethod: 'CASH',
-      })
+  it('không hiện nút tải lại trạng thái hay dòng thông báo tự cập nhật ở cuối trang chi tiết', async () => {
+    vi.mocked(ordersApi.fetchOrder).mockResolvedValue(detail)
     renderDetail()
     expect(await screen.findByText('Sẵn sàng nhận')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Tải lại trạng thái' }))
+    expect(screen.queryByRole('button', { name: 'Tải lại trạng thái' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Trang tự cập nhật trạng thái/)).not.toBeInTheDocument()
+  })
 
-    expect(await screen.findByText('Đã nhận')).toBeInTheDocument()
-    expect(screen.getByText(/Đã thanh toán bằng tiền mặt/)).toBeInTheDocument()
+  it('đơn đặt lấy ngay chờ bếp xác nhận hiện đồng hồ đếm ngược và chuyển sang chọn khung giờ khi hết 1 phút', async () => {
+    vi.mocked(ordersApi.timeoutPendingOrder).mockResolvedValue({ id: 41, status: 'CANCELLED' })
+    const expiredAt = new Date(Date.now() - 1000).toISOString()
+    vi.mocked(ordersApi.fetchOrder).mockResolvedValue({
+      ...detail,
+      status: 'PENDING_CONFIRMATION',
+      confirmExpiresAt: expiredAt,
+    })
+
+    renderDetail()
+
+    expect(await screen.findByText('TRANG CHỌN KHUNG GIỜ')).toBeInTheDocument()
+    expect(ordersApi.timeoutPendingOrder).toHaveBeenCalledWith(41)
+  })
+
+  it('đơn đặt lấy ngay đang đếm ngược cho phép khách chủ động đổi sang chọn khung giờ qua lấy', async () => {
+    vi.mocked(ordersApi.timeoutPendingOrder).mockResolvedValue({ id: 41, status: 'CANCELLED' })
+    const futureExpiresAt = new Date(Date.now() + 45_000).toISOString()
+    vi.mocked(ordersApi.fetchOrder).mockResolvedValue({
+      ...detail,
+      status: 'PENDING_CONFIRMATION',
+      confirmExpiresAt: futureExpiresAt,
+    })
+
+    renderDetail()
+
+    expect(await screen.findByRole('timer')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Đổi sang chọn khung giờ qua lấy' }))
+
+    expect(ordersApi.timeoutPendingOrder).toHaveBeenCalledWith(41)
+    expect(await screen.findByText('TRANG CHỌN KHUNG GIỜ')).toBeInTheDocument()
   })
 })
