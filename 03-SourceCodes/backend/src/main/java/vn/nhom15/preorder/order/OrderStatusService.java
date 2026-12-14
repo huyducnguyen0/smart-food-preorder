@@ -30,6 +30,21 @@ public class OrderStatusService {
     }
 
     /**
+     * Bếp xác nhận tiếp nhận đơn đặt lấy ngay ({@code PENDING_CONFIRMATION → CONFIRMED}). Hai người cùng bấm thì một
+     * người thành công, người kia nhận {@code INVALID_STATUS_TRANSITION}.
+     *
+     * @throws ApiException {@code ORDER_NOT_FOUND} nếu không có đơn; {@code INVALID_STATUS_TRANSITION} nếu đơn không
+     *     còn ở {@code PENDING_CONFIRMATION}
+     */
+    @Transactional
+    public OrderStatus confirmInstantOrder(long orderId, long staffId) {
+        if (orderRepository.markConfirmed(orderId, staffId, OffsetDateTime.now(clock))) {
+            return OrderStatus.CONFIRMED;
+        }
+        throw rejection(orderId, OrderStatus.PENDING_CONFIRMATION);
+    }
+
+    /**
      * Bếp được làm trước giờ gợi ý nếu đơn đã vào cửa sổ làm (BR-21, BR-39). Đơn đã bắt đầu thì khách không tự
      * hủy được nữa (BR-23). Khóa dòng đơn để không chen ngang lần hủy cùng lúc.
      *

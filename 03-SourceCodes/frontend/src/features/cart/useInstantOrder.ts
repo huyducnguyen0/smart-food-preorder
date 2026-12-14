@@ -42,15 +42,19 @@ export function useInstantOrder(fromPath: string) {
     setSubmitting(true)
     setError(null)
     try {
+      const snapshotLines = [...lines]
       const order = await placeInstantOrder({
         requestId: requestIdRef.current.id,
-        lines: lines.map((line) => ({
+        lines: snapshotLines.map((line) => ({
           menuItemId: line.menuItemId,
           quantity: line.quantity,
           unitPrice: line.unitPrice,
         })),
       })
-      navigate(`/orders/${order.id}`, { replace: true, state: { order, placed: true } })
+      navigate(`/orders/${order.id}`, {
+        replace: true,
+        state: { order, placed: true, instantLines: snapshotLines },
+      })
       clear()
     } catch (e) {
       if (e instanceof ApiError) {
