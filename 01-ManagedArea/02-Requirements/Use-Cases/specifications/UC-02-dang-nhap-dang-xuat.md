@@ -25,7 +25,7 @@ Trạng thái: Đặc tả cho Sprint 1, lập ở T-05 ngày 2026-10-10; ngư�
 6. Hệ thống: chuyển người dùng tới màn hình chính của vai trò; nếu được chuyển tới từ một thao tác cần đăng nhập (E4) thì quay về trang trước đó. Màn hình chính từng vai trò: khách, quầy, quản lý vào Menu; bếp vào Hàng chờ bếp ([UI Prototype](../../../03-Design/UI-Prototype/README.md) mục 2, T-11).
 
 **Đăng xuất**
-7. Khách vào mục “Tôi” (`/account`), chọn “Đăng xuất” rồi xác nhận. Nếu đóng hộp thoại thì phiên vẫn còn hiệu lực. Nhân viên và quản lý chọn “Đăng xuất” trên thanh điều hướng.
+7. Khách và quản lý chọn “Đăng xuất” trong mục “Tôi” (`/account`). Nhân viên bếp và quầy chọn “Đăng xuất” ở đầu trang. Hộp thoại hiển thị tên tài khoản và đặt tiêu điểm vào “Ở lại”. Khi người dùng chọn “Xác nhận đăng xuất”, hệ thống gửi một yêu cầu và khóa các nút trong lúc xử lý.
 8. Hệ thống: hủy phiên đăng nhập và chuyển về trang menu. Sau đó mọi thao tác cần đăng nhập đều bị từ chối cho tới khi đăng nhập lại.
 
 ## Alternative Flow
@@ -34,6 +34,8 @@ Trạng thái: Đặc tả cho Sprint 1, lập ở T-05 ngày 2026-10-10; ngư�
 - **E3 — Thiếu thông tin** (bước 2): bỏ trống định danh hoặc mật khẩu. Hệ thống chỉ ra trường còn thiếu, không gửi xác thực. Quay lại bước 2.
 - **E4 — Thao tác cần đăng nhập khi chưa đăng nhập hoặc phiên đã hết hạn** (bất kỳ use case nào ngoài UC-01, UC-03): hệ thống không thực hiện thao tác, chuyển tới trang đăng nhập (bước 1); đăng nhập xong quay lại trang trước (bước 6) (BR-34).
 - **E5 — Thao tác ngoài quyền của vai trò** (bất kỳ use case nào): hệ thống từ chối và báo không có quyền, không thay đổi dữ liệu (BR-33, NFR-03). Ví dụ: khách gọi thao tác chuyển trạng thái của bếp; nhân viên bếp gọi thao tác đặt đơn.
+
+- **E6 — Hủy đăng xuất** (bước 7). Trước khi xác nhận, người dùng chọn “Ở lại”, nhấn Esc hoặc bấm nền. Hộp thoại đóng, tiêu điểm trở về nút “Đăng xuất”. Phiên vẫn còn hiệu lực và hệ thống không gửi yêu cầu đăng xuất.
 
 ## Yêu cầu phân quyền chung
 Áp dụng cho mọi use case, kiểm tra **tại nơi xử lý yêu cầu**, không chỉ ẩn nút trên giao diện (BR-33):
