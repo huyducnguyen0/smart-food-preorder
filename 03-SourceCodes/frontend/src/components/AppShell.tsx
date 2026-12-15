@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
+import { SignOutButton } from '../features/auth/SignOutButton'
 import { useAuth } from '../features/auth/useAuth'
 import { useCart } from '../features/cart/useCart'
 import { Icon } from './Icon'
@@ -23,16 +24,8 @@ function Brand() {
  * tab ở đáy. Nhân viên bếp: màn rộng, đầu trang tối, không có thanh tab.
  */
 export function AppShell() {
-  const { user, signOut } = useAuth()
+  const { user } = useAuth()
   const { count } = useCart()
-  const navigate = useNavigate()
-
-  async function handleSignOut() {
-    // Rời trang hiện tại trước: nếu đăng xuất trước, trang có bảo vệ vai trò (ví dụ /orders/2) tự chuyển tới đăng nhập
-    // và nhớ địa chỉ cũ, người đăng nhập tiếp theo với vai trò khác sẽ bị đưa tới trang "Không có quyền".
-    navigate('/', { replace: true })
-    await signOut()
-  }
 
   if (user?.role === 'KITCHEN' || user?.role === 'COUNTER') {
     return (
@@ -42,9 +35,7 @@ export function AppShell() {
             <span className="logo logo-snapbite">SB</span>
             <h1>{user.role === 'KITCHEN' ? 'Hàng chờ bếp' : 'Quầy'}</h1>
             <span className="muted-light">{user.displayName}</span>
-            <button type="button" className="btn btn-dark" onClick={handleSignOut}>
-              Đăng xuất
-            </button>
+            <SignOutButton className="btn btn-dark" />
           </div>
         </header>
         <main>
