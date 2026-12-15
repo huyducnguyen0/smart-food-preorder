@@ -17,7 +17,7 @@ export function SignOutButton({ className }: { className: string }) {
     setBusy(true)
     // Rời trang hiện tại trước: nếu đăng xuất trước, trang có bảo vệ vai trò (ví dụ /orders/2) tự chuyển tới đăng nhập
     // và nhớ địa chỉ cũ, người đăng nhập tiếp theo với vai trò khác sẽ bị đưa tới trang "Không có quyền".
-    navigate('/', { replace: true })
+    navigate('/', { replace: true, state: { signingOut: true } })
     try {
       await signOut()
     } catch {

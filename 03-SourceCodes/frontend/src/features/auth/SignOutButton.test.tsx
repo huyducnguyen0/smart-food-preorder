@@ -3,9 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { CurrentUser } from '../../api/auth'
+import { fetchKitchenQueue } from '../../api/kitchen'
+import { fetchMenu } from '../../api/menu'
+import { App } from '../../app/App'
 import { AppShell } from '../../components/AppShell'
 import { renderWithAuth } from '../../test/renderWithAuth'
 import { SignOutButton } from './SignOutButton'
+
+vi.mock('../../api/kitchen')
+vi.mock('../../api/menu')
 
 const kitchen: CurrentUser = { id: 2, displayName: 'Bếp Một', role: 'KITCHEN' }
 const counter: CurrentUser = { id: 5, displayName: 'Quầy Một', role: 'COUNTER' }
@@ -35,6 +41,23 @@ describe('SignOutButton (UC-02 bước 7–8)', () => {
       expect(signOut).toHaveBeenCalledTimes(1)
     },
   )
+
+  it('đăng xuất tại bếp về thực đơn ngay cả khi giao diện vẫn còn vai trò cũ', async () => {
+    vi.mocked(fetchKitchenQueue).mockResolvedValue({
+      serverTime: '2031-03-05T11:20:05+07:00',
+      preparing: [],
+      dueSoon: [],
+      upcoming: [],
+    })
+    vi.mocked(fetchMenu).mockResolvedValue([])
+    renderWithAuth(<App />, { path: '/kitchen', auth: { user: kitchen } })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận đăng xuất' }))
+
+    expect(await screen.findByText('Hiện chưa có món.')).toBeInTheDocument()
+    expect(fetchKitchenQueue).toHaveBeenCalledTimes(1)
+  })
 
   it('mở pop-up thì tiêu điểm vào "Ở lại", hủy thì trả tiêu điểm về nút Đăng xuất', async () => {
     const signOut = renderButton()
