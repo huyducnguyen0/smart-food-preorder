@@ -67,7 +67,7 @@ Kỹ thuật chọn test: phân vùng tương đương (hợp lệ, không hợp
 | TC-AUTH-18 | Bảo mật CSRF | | Gửi đăng nhập, đặt đơn, đăng xuất **không kèm** header chống CSRF | Bị từ chối, không đổi dữ liệu | API | Passed |
 | TC-AUTH-19 | AC4, BR-32 | Cài mới (dữ liệu mẫu) | Đăng nhập QL | Có sẵn tài khoản quản lý, đăng nhập thành công | API | Passed |
 | TC-AUTH-20 | NFR-06 | Có tài khoản mẫu | Đọc bảng tài khoản trong database | Cột mật khẩu chỉ là chuỗi băm (bắt đầu `$2`), không có mật khẩu gốc | Truy vấn DB | Passed |
-| TC-AUTH-21 | AC3, bước 7, E6 | Đăng nhập lần lượt với vai trò khách, bếp, quầy và quản lý | Bấm Đăng xuất, thử hủy bằng “Ở lại”, Esc và bấm nền rồi mở lại và xác nhận | Hủy giữ nguyên phiên và trả tiêu điểm về nút Đăng xuất. Xác nhận gửi đúng một yêu cầu đăng xuất và về thực đơn | UI | Kiểm tra tự động ngày 2026-12-15 bằng Vitest và Chromium với API giả lập. Chưa kiểm tra với backend thật |
+| TC-AUTH-21 | AC3, bước 7, E6 | Đăng nhập KH1 / BẾP / QUẦY | Bấm Đăng xuất rồi chọn Ở lại, Esc hoặc bấm nền; sau đó xác nhận | Hủy thì còn đăng nhập, tiêu điểm về nút Đăng xuất; xác nhận thì đăng xuất. Cả bếp và quầy cũng phải xác nhận | UI | Chưa chạy tay (có test tự động `SignOutButton.test.tsx`) |
 
 ## 4. UC-03 Xem menu (PB-02)
 | ID | Kiểm chứng | Điều kiện trước | Bước và dữ liệu | Kết quả mong đợi | Cách | Kết quả |
@@ -180,7 +180,7 @@ Giả định: KH1 đã chọn khung 12:00, T = 11:00, quota khung 20 điểm, c
 | TC-MY-02 | Bước 2 (sắp xếp) | KH1 có đơn mở khung 14:00, đơn mở khung 12:00, đơn đã nhận hôm qua và đơn đã hủy hôm kia | Mở danh sách | Đơn chưa kết thúc ở trên, khung 12:00 trước 14:00; đơn đã kết thúc ở dưới, mới nhất trước | API | Passed |
 | TC-MY-03 | AC1, bước 4 | KH1 có đơn M1 × 2, M6 × 1 | Mở chi tiết đơn | Từng món với số lượng và giá lưu lúc xác nhận; tổng tiền; khung nhận; trạng thái; mã nhận; thanh toán "chưa" kèm nhắc trả tại quầy; thời điểm đặt | API, UI | Passed |
 | TC-MY-04 | AC2, bảng tên trạng thái | Đơn lần lượt ở 6 trạng thái | Xem tên hiển thị | Đã xác nhận, Đang chuẩn bị, Sẵn sàng nhận, Đã nhận, Đã hủy, Không đến nhận; khớp SRS B.5 | UI | Passed |
-| TC-MY-05 | AC2, BR-24 | Đơn bị cửa hàng hủy kèm lý do (Sprint sau) | Xem chi tiết | Hiện lý do hủy | UI | Chưa chạy |
+| TC-MY-05 | AC2, BR-24 | Đơn bị cửa hàng hủy kèm lý do (Sprint sau) | Xem chi tiết | Hiện lý do hủy | UI | Chưa chạy tay (có test tự động `SignOutButton.test.tsx`) |
 | TC-MY-06 | Bước 5 | Đơn Đang chuẩn bị; bếp hoàn tất đơn | Khách tải lại | Thấy "Sẵn sàng nhận" | UI | Passed |
 | TC-MY-07 | A1 | KH mới, chưa có đơn | Mở "Đơn của tôi" | "Bạn chưa có đơn" kèm liên kết tới menu | UI | Passed |
 | TC-MY-08 | E1, AC2 PB-01, NFR-03 | Đơn của KH2 có mã số X | KH1 mở chi tiết đơn X (sửa địa chỉ hoặc gọi API) | Trả "không tồn tại", **giống hệt** phản hồi khi mở một mã đơn không có thật; không lộ đơn của KH2 | API | Passed |

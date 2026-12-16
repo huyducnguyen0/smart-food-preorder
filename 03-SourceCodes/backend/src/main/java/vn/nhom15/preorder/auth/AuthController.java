@@ -77,6 +77,14 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    /** PB-23: đổi mật khẩu của chính mình; thành công trả 204, phiên giữ nguyên. */
+    @PostMapping("/password")
+    public ResponseEntity<Void> changePassword(
+            @AuthenticationPrincipal CurrentUser user, @Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(user.id(), request.currentPassword(), request.newPassword());
+        return ResponseEntity.noContent().build();
+    }
+
     /** Frontend gọi khi tải trang để biết đã đăng nhập chưa. Chưa đăng nhập thì Spring Security trả 401. */
     @GetMapping("/me")
     public CurrentUser me(@AuthenticationPrincipal CurrentUser user) {

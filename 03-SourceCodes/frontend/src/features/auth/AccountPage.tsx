@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { Role } from '../../api/auth'
 import { Icon } from '../../components/Icon'
 import { useCart } from '../cart/useCart'
+import { ChangePasswordForm } from './ChangePasswordForm'
 import { SignOutButton } from './SignOutButton'
 import { useAuth } from './useAuth'
 
@@ -84,6 +85,8 @@ export function AccountPage() {
           </Link>
         )}
       </nav>
+
+      <ChangePasswordForm />
 
       <SignOutButton className="btn btn-danger btn-block account-logout" />
     </div>
