@@ -90,6 +90,23 @@ public class AccountRepository {
                 > 0;
     }
 
+    /** Tìm tài khoản theo mã. */
+    public Optional<Account> findById(long id) {
+        return jdbcTemplate
+                .query("""
+                        SELECT id, login_id, password_hash, display_name, role, locked
+                        FROM user_accounts
+                        WHERE id = ?
+                        """, MAPPER, id)
+                .stream()
+                .findFirst();
+    }
+
+    /** Thay bản băm mật khẩu của một tài khoản. */
+    public void updatePasswordHash(long id, String passwordHash) {
+        jdbcTemplate.update("UPDATE user_accounts SET password_hash = ? WHERE id = ?", passwordHash, id);
+    }
+
     /** Tìm tài khoản theo định danh đã chuẩn hóa. */
     public Optional<Account> findByLoginId(String loginId) {
         List<Account> found = jdbcTemplate.query(FIND_BY_LOGIN_ID_SQL, MAPPER, loginId);

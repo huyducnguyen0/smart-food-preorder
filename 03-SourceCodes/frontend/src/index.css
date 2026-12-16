@@ -1315,6 +1315,12 @@ h1 {
   color: var(--primary);
 }
 
+.account-password {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .account-logout {
   margin-top: 4px;
 }
@@ -1339,6 +1345,7 @@ h1 {
   width: 100%;
   max-width: 380px;
   background: var(--surface);
+  color: var(--ink);
   border-radius: var(--radius);
   padding: 20px;
   box-shadow: 0 12px 32px rgba(28, 25, 23, 0.22);

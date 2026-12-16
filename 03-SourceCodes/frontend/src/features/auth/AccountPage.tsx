@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import type { Role } from '../../api/auth'
 import { Icon } from '../../components/Icon'
 import { useCart } from '../cart/useCart'
+import { ChangePasswordForm } from './ChangePasswordForm'
+import { SignOutButton } from './SignOutButton'
 import { useAuth } from './useAuth'
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -21,33 +22,10 @@ function initialsOf(name: string): string {
 
 /** Trang hồ sơ cá nhân ("Tôi"): hiển thị tên, vai trò, lối tắt chức năng và xác nhận đăng xuất (UC-02 bước 7–8). */
 export function AccountPage() {
-  const { user, signOut } = useAuth()
+  const { user } = useAuth()
   const { count } = useCart()
-  const navigate = useNavigate()
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const [signingOut, setSigningOut] = useState(false)
-
-  useEffect(() => {
-    if (!confirmOpen) return
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !signingOut) setConfirmOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [confirmOpen, signingOut])
 
   if (!user) return null
-
-  async function handleConfirmSignOut() {
-    setSigningOut(true)
-    try {
-      navigate('/', { replace: true })
-      await signOut()
-    } finally {
-      setSigningOut(false)
-      setConfirmOpen(false)
-    }
-  }
 
   return (
     <div className="content account-page">
@@ -108,54 +86,9 @@ export function AccountPage() {
         )}
       </nav>
 
-      <button
-        type="button"
-        className="btn btn-danger btn-block account-logout"
-        onClick={() => setConfirmOpen(true)}
-      >
-        Đăng xuất
-      </button>
+      <ChangePasswordForm />
 
-      {confirmOpen && (
-        <div
-          className="modal-backdrop"
-          role="presentation"
-          onClick={() => {
-            if (!signingOut) setConfirmOpen(false)
-          }}
-        >
-          <div
-            className="modal-card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="logout-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h2 id="logout-dialog-title">Xác nhận đăng xuất</h2>
-            <p className="muted">
-              Bạn có chắc chắn muốn đăng xuất khỏi tài khoản <b>{user.displayName}</b> không?
-            </p>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="btn"
-                disabled={signingOut}
-                onClick={() => setConfirmOpen(false)}
-              >
-                Ở lại
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                disabled={signingOut}
-                onClick={handleConfirmSignOut}
-              >
-                {signingOut ? 'Đang đăng xuất...' : 'Xác nhận đăng xuất'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <SignOutButton className="btn btn-danger btn-block account-logout" />
     </div>
   )
 }
