@@ -1,7 +1,9 @@
 package vn.nhom15.preorder.auth;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -56,6 +58,34 @@ public class AuthService {
             throw new ApiException(ErrorCode.ACCOUNT_LOCKED, "Tài khoản đã bị khóa, liên hệ quản lý");
         }
         return new CurrentUser(account.id(), account.displayName(), account.role());
+    }
+
+    /**
+     * Đổi mật khẩu của chính tài khoản đang đăng nhập (PB-23). Phải nhập đúng mật khẩu hiện tại; mật khẩu mới phải
+     * khác mật khẩu cũ và không quá 72 byte. Phiên hiện tại giữ nguyên.
+     *
+     * @throws ApiException {@code VALIDATION_ERROR} kèm lỗi theo trường {@code currentPassword} hoặc {@code
+     *     newPassword}
+     */
+    public void changePassword(long accountId, String currentPassword, String newPassword) {
+        Account account = accountRepository
+                .findById(accountId)
+                .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED, "Vui lòng đăng nhập"));
+        // Dùng VALIDATION_ERROR (400), không dùng 401: 401 làm giao diện tưởng phiên đã hết hạn.
+        boolean currentTooLong = currentPassword.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES;
+        if (currentTooLong || !passwordEncoder.matches(currentPassword, account.passwordHash())) {
+            throw invalid("currentPassword", "Mật khẩu hiện tại không đúng");
+        }
+        RegistrationService.checkPasswordLength(newPassword);
+        if (newPassword.equals(currentPassword)) {
+            throw invalid("newPassword", "Mật khẩu mới phải khác mật khẩu hiện tại");
+        }
+        accountRepository.updatePasswordHash(accountId, passwordEncoder.encode(newPassword));
+    }
+
+    private static ApiException invalid(String field, String message) {
+        return new ApiException(ErrorCode.VALIDATION_ERROR, message)
+                .with("errors", List.of(Map.of("field", field, "message", message)));
     }
 
     /**

@@ -1315,6 +1315,12 @@ h1 {
   color: var(--primary);
 }
 
+.account-password {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .account-logout {
   margin-top: 4px;
 }
