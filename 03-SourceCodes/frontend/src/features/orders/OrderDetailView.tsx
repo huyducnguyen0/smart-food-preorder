@@ -1,9 +1,42 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import type { OrderDetail } from '../../api/orders'
+import type { OrderDetail, OrderStatus } from '../../api/orders'
 import { Alert } from '../../components/Alert'
+import { Icon } from '../../components/Icon'
 import { formatMoney } from '../../lib/format'
 import { dateOf, slotRange, STATUS_LABELS, STATUS_TONES, timeOf } from '../../lib/orderLabels'
+
+const PROGRESS_STEPS: { status: OrderStatus; label: string }[] = [
+  { status: 'CONFIRMED', label: 'Xác nhận' },
+  { status: 'PREPARING', label: 'Chuẩn bị' },
+  { status: 'READY', label: 'Sẵn sàng' },
+  { status: 'PICKED_UP', label: 'Hoàn tất' },
+]
+
+function OrderProgress({ status }: { status: OrderStatus }) {
+  const activeIndex = PROGRESS_STEPS.findIndex((step) => step.status === status)
+  if (activeIndex < 0) return null
+
+  return (
+    <ol className="order-progress" aria-label="Tiến trình đơn hàng">
+      {PROGRESS_STEPS.map((step, index) => {
+        const done = index < activeIndex
+        const current = index === activeIndex
+        return (
+          <li
+            key={step.status}
+            className={`order-step${done ? ' done' : ''}${current ? ' current' : ''}`}
+          >
+            <span className="order-step-dot" aria-hidden="true">
+              {done ? <Icon name="check" /> : index + 1}
+            </span>
+            <span className="order-step-label">{step.label}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 function formatCountdown(seconds: number): string {
   const clamped = Math.max(0, Math.floor(seconds))
@@ -46,7 +79,7 @@ export function OrderDetailView({
     remainingSeconds === null ? 0 : Math.min(100, Math.max(0, (remainingSeconds / 60) * 100))
 
   return (
-    <div className="content">
+    <div className="content page-narrow">
       {justConfirmed && order.status === 'CONFIRMED' && (
         <Alert kind="success">
           Bếp đã xác nhận đơn lấy ngay của bạn! Hãy đến lấy trong khung giờ bên dưới và đọc mã nhận
@@ -105,30 +138,34 @@ export function OrderDetailView({
         </span>
       </section>
 
-      <h2 className="section-title">Món đã đặt</h2>
-      <ul className="items">
-        {order.lines.map((line) => (
-          <li key={line.menuItemId} className="item">
-            <div className="item-body">
-              <b>
-                {line.quantity} × {line.name}
-              </b>
-              <span className="muted">{formatMoney(line.unitPrice)} / phần</span>
-            </div>
-            <span className="price">{formatMoney(line.lineTotal)}</span>
-          </li>
-        ))}
-      </ul>
-      <dl className="cart-total">
-        <dt>Tổng cộng</dt>
-        <dd>{formatMoney(order.totalAmount)}</dd>
-      </dl>
-      <p className="muted">
-        {order.paymentStatus === 'PAID'
-          ? `Đã thanh toán${order.paymentMethod === 'BANK_TRANSFER' ? ' bằng chuyển khoản' : ' bằng tiền mặt'}.`
-          : 'Chưa thanh toán: thanh toán tại quầy khi nhận món.'}{' '}
-        Đặt lúc {order.confirmedAt.slice(11, 16)}.
-      </p>
+      <OrderProgress status={order.status} />
+
+      <div className="summary-card">
+        <h2 className="section-title">Món đã đặt</h2>
+        <ul className="items">
+          {order.lines.map((line) => (
+            <li key={line.menuItemId} className="item">
+              <div className="item-body">
+                <b>
+                  {line.quantity} × {line.name}
+                </b>
+                <span className="muted">{formatMoney(line.unitPrice)} / phần</span>
+              </div>
+              <span className="price">{formatMoney(line.lineTotal)}</span>
+            </li>
+          ))}
+        </ul>
+        <dl className="cart-total">
+          <dt>Tổng cộng</dt>
+          <dd>{formatMoney(order.totalAmount)}</dd>
+        </dl>
+        <p className="muted">
+          {order.paymentStatus === 'PAID'
+            ? `Đã thanh toán${order.paymentMethod === 'BANK_TRANSFER' ? ' bằng chuyển khoản' : ' bằng tiền mặt'}.`
+            : 'Chưa thanh toán: thanh toán tại quầy khi nhận món.'}{' '}
+          Đặt lúc {order.confirmedAt.slice(11, 16)}.
+        </p>
+      </div>
       {order.status === 'CANCELLED' && (
         <>
           <Alert kind="warning">
