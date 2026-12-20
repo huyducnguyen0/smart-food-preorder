@@ -120,7 +120,7 @@ class SlotRepositoryTest {
         StoreSettingsRepository settings = new StoreSettingsRepository(jdbc);
         jdbc.update("DELETE FROM store_settings");
         try {
-            assertThatThrownBy(settings::get)
+            assertThatThrownBy(() -> settings.get(null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("store_settings");
         } finally {

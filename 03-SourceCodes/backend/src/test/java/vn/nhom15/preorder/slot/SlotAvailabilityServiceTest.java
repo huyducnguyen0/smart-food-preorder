@@ -37,16 +37,16 @@ class SlotAvailabilityServiceTest {
     private final List<KitchenPlanService.OpenOrder> orders = new java.util.ArrayList<>();
 
     /**
-     * Cấu hình tương đương mô hình quota cũ: làm trước tối đa 15 phút, đặt trước dùng 100% công suất, quầy không giới
-     * hạn. Khi đó đơn nhận lúc S chỉ được làm trong 15 phút ngay trước S, nên "khung S còn bao nhiêu" giống quota cũ.
+     * Ca bếp từ 09:45, toàn bộ công suất có thể dành cho đơn đặt trước.
      */
-    private static StoreSettings legacy() {
-        return new StoreSettings(LocalTime.of(10, 0), LocalTime.of(21, 0), DEFAULT_QUOTA, 15, 100, 1000);
+    private static StoreSettings fullPreorderShare() {
+        return new StoreSettings(
+                LocalTime.of(10, 0), LocalTime.of(21, 0), DEFAULT_QUOTA, LocalTime.of(9, 45), 100, 1000);
     }
 
     /** Cấu hình mặc định của Sprint 4 (PB-22). */
     private static StoreSettings sprint4() {
-        return new StoreSettings(LocalTime.of(10, 0), LocalTime.of(21, 0), DEFAULT_QUOTA, 45, 70, 8);
+        return new StoreSettings(LocalTime.of(10, 0), LocalTime.of(21, 0), DEFAULT_QUOTA, LocalTime.of(9, 15), 70, 8);
     }
 
     @BeforeEach
@@ -55,7 +55,7 @@ class SlotAvailabilityServiceTest {
         menu = mock(MenuService.class);
         settings = mock(StoreSettingsRepository.class);
         orders.clear();
-        when(settings.get()).thenReturn(legacy());
+        when(settings.get(TODAY)).thenReturn(fullPreorderShare());
         when(slots.findByDate(TODAY)).thenReturn(List.of());
         when(slots.findOrdersToCook(org.mockito.ArgumentMatchers.eq(TODAY), org.mockito.ArgumentMatchers.any()))
                 .thenAnswer(call -> List.copyOf(orders));
@@ -145,12 +145,13 @@ class SlotAvailabilityServiceTest {
     @Test
     void bookableFollowsRemainingQuotaWithoutRevealingNumbers() {
         // Khung 12:00 đã có đơn 15 điểm → còn 5. Giỏ 5 điểm đặt được (biên), giỏ 10 thì không (BR-36: chỉ có cờ).
+        when(slots.findByDate(TODAY)).thenReturn(List.of(slot(11, 30, 0, 0)));
         preOrder(12, 0, 15);
 
-        SlotList five = serviceAt("2031-03-05T09:00").listSlots(cart(1, 1));
+        SlotList five = serviceAt("2031-03-05T11:30").listSlots(cart(1, 1));
         assertThat(bookable(five, 12, 0)).isTrue();
 
-        SlotList ten = serviceAt("2031-03-05T09:00").listSlots(cart(1, 2));
+        SlotList ten = serviceAt("2031-03-05T11:30").listSlots(cart(1, 2));
         assertThat(bookable(ten, 12, 0)).isFalse();
         assertThat(bookable(ten, 12, 15)).isTrue();
         assertThat(ten.unavailableReason()).isNull();
@@ -164,16 +165,18 @@ class SlotAvailabilityServiceTest {
         SlotList list = serviceAt("2031-03-05T09:00").listSlots(cart(3, 1)); // 25 điểm
 
         assertThat(bookable(list, 12, 0)).as("quota riêng 30 chứa được 25").isTrue();
-        assertThat(bookable(list, 12, 15)).as("quota riêng 4 nhỏ hơn mặc định").isFalse();
-        assertThat(bookable(list, 12, 30)).as("quota mặc định 20 không chứa 25").isFalse();
+        assertThat(bookable(list, 12, 15))
+                .as("bếp dùng được cả khoảng trước đó")
+                .isTrue();
+        assertThat(bookable(list, 12, 30)).as("đơn lớn trải qua hai khoảng làm").isTrue();
         assertThat(list.unavailableReason()).isNull();
     }
 
     @Test
     void allSlotsFullWhenCartFitsAnEmptySlotButNoSlotHasRoom() {
-        // Mọi khung hôm nay đã có đơn 16 điểm → còn 4 < 5 điểm của giỏ, nhưng 5 ≤ công suất 20 (E3).
+        // Mỗi khoảng bếp đã kín 20 điểm.
         for (int i = 0; i < 44; i++) {
-            preOrder(10 + (i * 15) / 60, (i * 15) % 60, 16);
+            preOrder(10 + (i * 15) / 60, (i * 15) % 60, 20);
         }
 
         SlotList list = serviceAt("2031-03-05T09:00").listSlots(cart(1, 1));
@@ -184,7 +187,7 @@ class SlotAvailabilityServiceTest {
 
     @Test
     void orderTooLargeWhenCartExceedsTheQuotaOfEverySlot() {
-        SlotList list = serviceAt("2031-03-05T09:00").listSlots(cart(3, 1)); // 25 > 20
+        SlotList list = serviceAt("2031-03-05T09:00").listSlots(cart(3, 100)); // 2500 điểm vượt cả ca
 
         assertThat(list.slots()).allMatch(s -> !s.bookable());
         assertThat(list.unavailableReason()).isEqualTo(SlotList.UnavailableReason.ORDER_TOO_LARGE);
@@ -227,20 +230,20 @@ class SlotAvailabilityServiceTest {
 
     @Test
     void preparingAheadAcceptsMoreThanOneIntervalForASlot() {
-        when(settings.get()).thenReturn(sprint4());
+        when(settings.get(TODAY)).thenReturn(sprint4());
         // Khung nhận 12:00 làm được trong 11:15, 11:30, 11:45: 3 × 14 = 42 điểm cho đặt trước (mô hình cũ chỉ 20).
         preOrder(12, 0, 35);
 
-        SlotList list = serviceAt("2031-03-05T09:00").listSlots(cart(1, 1)); // thêm 5 → 40 ≤ 42
+        SlotList list = serviceAt("2031-03-05T11:15").listSlots(cart(1, 1)); // thêm 5 → 40 ≤ 42
 
         assertThat(bookable(list, 12, 0)).isTrue();
-        SlotList more = serviceAt("2031-03-05T09:00").listSlots(cart(1, 2)); // thêm 10 → 45 > 42
+        SlotList more = serviceAt("2031-03-05T11:15").listSlots(cart(1, 2)); // thêm 10 → 45 > 42
         assertThat(bookable(more, 12, 0)).isFalse();
     }
 
     @Test
     void pickupLimitClosesASlotEvenIfTheKitchenHasRoom() {
-        when(settings.get()).thenReturn(sprint4());
+        when(settings.get(TODAY)).thenReturn(sprint4());
         for (int i = 0; i < 8; i++) {
             preOrder(12, 0, 0); // 8 đơn chỉ có đồ uống: bếp không tốn công nhưng quầy đủ khách
         }
@@ -253,7 +256,7 @@ class SlotAvailabilityServiceTest {
 
     @Test
     void walkInUsesTheShareReservedForWalkIns() {
-        when(settings.get()).thenReturn(sprint4());
+        when(settings.get(TODAY)).thenReturn(sprint4());
         // Đặt trước đã lấy hết phần 70% của 11:00–11:45; walk-in lúc 11:00 vẫn còn 6 điểm mỗi khoảng.
         preOrder(11, 15, 14);
         preOrder(11, 30, 14);

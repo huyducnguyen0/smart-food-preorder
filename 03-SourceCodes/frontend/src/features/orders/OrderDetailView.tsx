@@ -138,6 +138,11 @@ export function OrderDetailView({
         </span>
       </section>
 
+      {order.estimatedReadyAt && (order.status === 'CONFIRMED' || order.status === 'PREPARING') && (
+        <Alert kind="warning">
+          Bếp báo trễ. Món dự kiến sẵn sàng lúc {timeOf(order.estimatedReadyAt)}.
+        </Alert>
+      )}
       <OrderProgress status={order.status} />
 
       <div className="summary-card">
@@ -184,6 +189,9 @@ export function OrderDetailView({
             </button>
           )}
         </>
+      )}
+      {order.status === 'READY' && order.estimatedReadyAt && (
+        <p className="muted">Giờ bếp đã báo lại cho bạn là {timeOf(order.estimatedReadyAt)}.</p>
       )}
       {order.status === 'NO_SHOW' && (
         <Alert kind="warning">

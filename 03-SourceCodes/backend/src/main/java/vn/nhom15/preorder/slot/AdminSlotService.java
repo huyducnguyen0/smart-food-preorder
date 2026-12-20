@@ -52,12 +52,13 @@ public class AdminSlotService {
             @JsonFormat(pattern = "HH:mm") LocalTime closeTime,
             int defaultQuotaPoints,
             int slotMinutes,
-            int holdMinutes,
+            @JsonFormat(pattern = "HH:mm") LocalTime kitchenOpenTime,
             int preOrderSharePercent,
             int pickupLimitOrders,
             int plannedPoints,
             int remainingCapacityPoints,
-            List<AdminSlot> slots) {}
+            List<AdminSlot> slots,
+            StoreSettings defaults) {}
 
     private final StoreSettingsRepository settingsRepository;
     private final SlotRepository slotRepository;
@@ -82,7 +83,7 @@ public class AdminSlotService {
     @Transactional(readOnly = true)
     public AdminDay today() {
         LocalDate today = LocalDate.now(clock);
-        StoreSettings settings = settingsRepository.get();
+        StoreSettings settings = settingsRepository.get(today);
         Map<LocalTime, TimeSlot> rows = slotRepository.findByDate(today).stream()
                 .collect(Collectors.toMap(TimeSlot::startTime, Function.identity()));
         Map<LocalTime, Integer> orders = slotRepository.countOpenOrdersByStart(today);
@@ -90,7 +91,7 @@ public class AdminSlotService {
         Map<LocalDateTime, Integer> planned = plan.current().plannedByInterval();
 
         List<AdminSlot> slots = new ArrayList<>();
-        for (LocalTime start : startsWithin(settings.openTime(), settings.closeTime())) {
+        for (LocalTime start : startsWithin(settings.kitchenOpenTime(), settings.closeTime())) {
             TimeSlot row = rows.get(start);
             LocalDateTime startAt = today.atTime(start);
             slots.add(new AdminSlot(
@@ -109,14 +110,15 @@ public class AdminSlotService {
                 settings.closeTime(),
                 settings.defaultQuotaPoints(),
                 properties.slotMinutes(),
-                settings.holdMinutes(),
+                settings.kitchenOpenTime(),
                 settings.preOrderSharePercent(),
                 settings.pickupLimitOrders(),
                 planned.values().stream().mapToInt(Integer::intValue).sum(),
                 plan.intervals().stream()
                         .mapToInt(KitchenPlanner.Interval::capacity)
                         .sum(),
-                slots);
+                slots,
+                settingsRepository.get(null));
     }
 
     /**
@@ -132,7 +134,7 @@ public class AdminSlotService {
             LocalTime openTime,
             LocalTime closeTime,
             int defaultQuota,
-            Integer holdMinutes,
+            LocalTime kitchenOpenTime,
             Integer preOrderSharePercent,
             Integer pickupLimitOrders) {
         requireOnMark(openTime, "openTime");
@@ -146,24 +148,71 @@ public class AdminSlotService {
         settingsRepository.lockForUpdate();
         LocalDate today = LocalDate.now(clock);
         settingsRepository.lockKitchenPlan(today);
-        StoreSettings current = settingsRepository.get();
+        StoreSettings current = settingsRepository.get(null);
         StoreSettings next = new StoreSettings(
                 openTime,
                 closeTime,
                 defaultQuota,
-                holdMinutes != null ? holdMinutes : current.holdMinutes(),
+                kitchenOpenTime != null
+                        ? kitchenOpenTime
+                        : (current.kitchenOpenTime().isBefore(openTime) ? current.kitchenOpenTime() : openTime),
                 preOrderSharePercent != null ? preOrderSharePercent : current.preOrderSharePercent(),
                 pickupLimitOrders != null ? pickupLimitOrders : current.pickupLimitOrders());
-        if (next.holdMinutes() < properties.slotMinutes()) {
-            throw invalid("holdMinutes", "Thời gian làm trước tối thiểu " + properties.slotMinutes() + " phút");
-        }
+        validateKitchenHours(next);
+        settingsRepository.update(next);
+        // A date-specific schedule takes precedence over the defaults.
+        StoreSettings effective = settingsRepository.get(today);
+        protectAccepted(today, effective);
+        return today();
+    }
 
+    private void validateKitchenHours(StoreSettings settings) {
+        requireOnMark(settings.kitchenOpenTime(), "kitchenOpenTime");
+        if (settings.kitchenOpenTime().isAfter(settings.openTime())) {
+            throw invalid("kitchenOpenTime", "Ca bếp phải bắt đầu trước hoặc cùng giờ quầy mở");
+        }
+    }
+
+    @Transactional
+    public StoreSettings dayHours(LocalDate date, LocalTime kitchen, LocalTime open, LocalTime close) {
+        LocalDate today = LocalDate.now(clock);
+        if (date.isBefore(today)) {
+            throw invalid("date", "Chọn hôm nay hoặc ngày sắp tới");
+        }
+        requireOnMark(open, "openTime");
+        requireOnMark(close, "closeTime");
+        if (!open.isBefore(close)) {
+            throw invalid("closeTime", "Giờ đóng phải sau giờ mở");
+        }
+        settingsRepository.lockForUpdate();
+        settingsRepository.lockKitchenPlan(date);
+        StoreSettings current = settingsRepository.get(date);
+        StoreSettings next = new StoreSettings(
+                open,
+                close,
+                current.defaultQuotaPoints(),
+                kitchen,
+                current.preOrderSharePercent(),
+                current.pickupLimitOrders());
+        validateKitchenHours(next);
+        if (date.equals(today)) {
+            protectAccepted(today, next);
+        }
+        settingsRepository.updateDay(date, next);
+        return next;
+    }
+
+    public StoreSettings hoursFor(LocalDate date) {
+        return settingsRepository.get(date);
+    }
+
+    private void protectAccepted(LocalDate today, StoreSettings next) {
         Map<LocalTime, Integer> orders = slotRepository.countOpenOrdersByStart(today);
         List<String> outside = new ArrayList<>();
         for (TimeSlot slot : slotRepository.findByDate(today)) {
             boolean hasOrders = slot.heldPoints() > 0 || orders.getOrDefault(slot.startTime(), 0) > 0;
-            boolean inside = !slot.startTime().isBefore(openTime)
-                    && !slot.startTime().plusMinutes(properties.slotMinutes()).isAfter(closeTime);
+            boolean inside = !slot.startTime().isBefore(next.openTime())
+                    && !slot.startTime().plusMinutes(properties.slotMinutes()).isAfter(next.closeTime());
             if (hasOrders && !inside) {
                 outside.add(slot.startTime().toString());
             }
@@ -178,8 +227,6 @@ public class AdminSlotService {
             throw new ApiException(
                     ErrorCode.QUOTA_BELOW_HELD, "Với cấu hình mới, bếp không còn kịp làm các đơn đã nhận");
         }
-        settingsRepository.update(next);
-        return today();
     }
 
     /**
@@ -194,8 +241,8 @@ public class AdminSlotService {
         settingsRepository.lockShared();
         LocalDate today = LocalDate.now(clock);
         settingsRepository.lockKitchenPlan(today);
-        StoreSettings settings = settingsRepository.get();
-        if (!startsWithin(settings.openTime(), settings.closeTime()).contains(start)) {
+        StoreSettings settings = settingsRepository.get(today);
+        if (!startsWithin(settings.kitchenOpenTime(), settings.closeTime()).contains(start)) {
             throw invalid("start", "Khung không thuộc giờ mở cửa hôm nay");
         }
         Map<LocalTime, Integer> change = new java.util.HashMap<>();
@@ -214,7 +261,7 @@ public class AdminSlotService {
     private List<LocalTime> startsWithin(LocalTime open, LocalTime close) {
         List<LocalTime> starts = new ArrayList<>();
         LocalTime start = open;
-        while (!start.plusMinutes(properties.slotMinutes()).isAfter(close)) {
+        while (!start.isAfter(close.minusMinutes(properties.slotMinutes()))) {
             starts.add(start);
             LocalTime next = start.plusMinutes(properties.slotMinutes());
             if (next.isBefore(start)) {

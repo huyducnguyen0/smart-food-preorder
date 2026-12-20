@@ -11,7 +11,7 @@ Trạng thái: Đặc tả ngắn lập ở Sprint 2 ngày 2026-10-28 theo chế
 ## Main Flow
 1. Quản lý: mở "Quota".
 2. Hệ thống: trong giờ mở cửa hôm nay, hiện công suất và điểm bếp dự kiến làm theo khoảng 15 phút, cùng số đơn nhận trong mỗi khung.
-3. Quản lý: đổi giờ mở/đóng cửa (đúng mốc 15 phút), công suất mặc định, giới hạn làm trước, phần đặt trước hoặc giới hạn quầy. Có thể sửa công suất riêng của một khoảng hoặc trả về mặc định.
+3. Quản lý: đặt giờ vào ca bếp, giờ quầy mở/đóng (mốc 15 phút) mặc định hoặc cho một ngày cụ thể. Quản lý chỉnh công suất, phần dành cho đặt trước và giới hạn quầy. Có thể sửa công suất riêng của một khoảng hoặc trả về mặc định.
 4. Hệ thống: kiểm tra BR-11 rồi lưu; danh sách khung của khách đổi ngay.
 
 ## Luồng lỗi
@@ -22,7 +22,7 @@ Trạng thái: Đặc tả ngắn lập ở Sprint 2 ngày 2026-10-28 theo chế
 
 ## Ghi chú
 - Đổi cấu hình và nhận đơn dùng khóa cấu hình và khóa lịch bếp khi kiểm tra và lưu (BR-11). Điểm đã giữ ghi theo khung nhận để thống kê. Nếu chỉ giảm phần đặt trước, các đơn đã nhận vẫn được bảo vệ theo BR-40.
-- Sprint 4 (2026-10-31, PB-22): "quota" đổi nghĩa thành **công suất bếp mỗi khoảng làm 15 phút**. Thêm thời gian làm trước tối đa, phần cho đặt trước (%), giới hạn đơn mỗi khung nhận. Màn hình hiện điểm bếp dự kiến làm và số đơn nhận mỗi khung. Giảm công suất hay đổi cấu hình tới mức bếp không còn kịp đơn đã nhận thì bị từ chối (BR-11).
+- Sprint 4 (2026-10-31, PB-22): "quota" đổi nghĩa thành **công suất bếp mỗi khoảng làm 15 phút**. Bản bảo trì 2026-12-03 thay giới hạn làm trước bằng giờ ca bếp, giờ quầy mặc định và theo ngày. Giữ phần cho đặt trước (%), giới hạn đơn mỗi khung nhận. Màn hình hiện điểm bếp dự kiến làm và số đơn nhận mỗi khung. Giảm công suất hay đổi cấu hình tới mức bếp không còn kịp đơn đã nhận thì bị từ chối (BR-11).
 - Lựa chọn chưa xác nhận: đơn 0 điểm cũng tính là "khung có đơn" khi thu hẹp giờ; được sửa quota cả khung đã qua trong ngày.
 
 ## Output chuyển giao

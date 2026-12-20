@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../../api/client'
-import {
-  confirmWalkIn,
-  estimateWalkIn,
-  type PaymentMethod,
-  type WalkInSlot,
-} from '../../api/counter'
+import { confirmWalkIn, estimateWalkIn, type WalkInSlot } from '../../api/counter'
 import { messageOf } from '../../api/errorMessages'
 import { fetchMenu, type MenuItem } from '../../api/menu'
 import type { OrderDetail } from '../../api/orders'
@@ -15,7 +10,7 @@ import { slotRange } from '../../lib/orderLabels'
 
 /**
  * UC-07 Tạo đơn walk-in: nhân viên chọn món cho khách mua trực tiếp, xem khung dự kiến sớm nhất (BR-18) và chỉ xác
- * nhận khi khách đồng ý; lúc xác nhận ghi nhận thanh toán (BR-20). Khung vừa hết chỗ thì hiện khung mới để báo lại
+ * nhận khi khách đồng ý; sau khi giữ suất mới ghi nhận thanh toán (BR-20). Khung vừa hết chỗ thì hiện khung mới để báo lại
  * khách (BR-19). Mã yêu cầu giữ nguyên cho mọi lần bấm xác nhận của cùng một đơn (NFR-02).
  */
 export function WalkInPanel({ onCreated }: { onCreated: () => void }) {
@@ -76,7 +71,7 @@ export function WalkInPanel({ onCreated }: { onCreated: () => void }) {
     }
   }
 
-  async function handleConfirm(method: PaymentMethod) {
+  async function handleConfirm() {
     if (!slot) return
     setBusy(true)
     setNotice(null)
@@ -85,7 +80,6 @@ export function WalkInPanel({ onCreated }: { onCreated: () => void }) {
         requestId,
         slotStart: slot.start,
         lines,
-        paymentMethod: method,
       })
       setCreated(order)
       setQuantities({})
@@ -94,14 +88,17 @@ export function WalkInPanel({ onCreated }: { onCreated: () => void }) {
       setRequestId(crypto.randomUUID())
       onCreated()
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'SLOT_FULL') {
+      if (
+        error instanceof ApiError &&
+        ['SLOT_FULL', 'SLOT_NOT_BOOKABLE', 'ORDER_TOO_LARGE'].includes(error.code ?? '')
+      ) {
         const next = error.extra.nextSlot as WalkInSlot | undefined
         setSlot(next ?? null)
         setNotice({
           kind: 'warning',
           text: next
-            ? `Khung đã báo vừa hết chỗ. Khung mới: ${slotRange(next.start, next.end)}. Hỏi lại khách trước khi xác nhận.`
-            : 'Khung đã báo vừa hết chỗ và hôm nay không còn khung nào đủ chỗ.',
+            ? `Khung đã báo không còn phù hợp. Khung mới: ${slotRange(next.start, next.end)}. Hỏi lại khách trước khi xác nhận.`
+            : 'Hôm nay không còn khung nào phù hợp cho đơn này.',
         })
       } else {
         setNotice({ kind: 'danger', text: messageOf(error) })
@@ -118,7 +115,8 @@ export function WalkInPanel({ onCreated }: { onCreated: () => void }) {
       {created && (
         <Alert kind="success">
           Đã tạo đơn, mã nhận <b>{created.pickupCode}</b>, nhận lúc{' '}
-          {slotRange(created.slotStart, created.slotEnd)}. Đọc mã cho khách.
+          {slotRange(created.slotStart, created.slotEnd)}. Kiểm tra trạng thái thanh toán theo mã
+          này ở danh sách đơn trước khi thu tiền.
         </Alert>
       )}
       <ul className="walk-in-items">
@@ -162,31 +160,23 @@ export function WalkInPanel({ onCreated }: { onCreated: () => void }) {
       {slot && (
         <div className="walk-in-confirm">
           <p>
-            Dự kiến nhận lúc <b>{slotRange(slot.start, slot.end)}</b>
+            Dự kiến món xong trong khung <b>{slotRange(slot.start, slot.end)}</b>
             {total !== null && (
               <>
                 {' '}
                 · cần thu <b>{formatMoney(total)}</b>
               </>
             )}
-            . Khách đồng ý thì thu tiền và xác nhận:
+            . Khi khách đồng ý, giữ suất trước khi thu tiền.
           </p>
           <div className="c-actions">
             <button
               type="button"
               className="btn btn-primary"
               disabled={busy}
-              onClick={() => void handleConfirm('CASH')}
+              onClick={() => void handleConfirm()}
             >
-              Đã thu tiền mặt
-            </button>
-            <button
-              type="button"
-              className="btn"
-              disabled={busy}
-              onClick={() => void handleConfirm('BANK_TRANSFER')}
-            >
-              Đã thu chuyển khoản
+              Giữ suất và tạo đơn
             </button>
           </div>
         </div>

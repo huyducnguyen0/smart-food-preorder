@@ -61,7 +61,9 @@ const menu: MenuCategory[] = [
 
 describe('MenuPage — tìm kiếm, lọc, sắp xếp và xem nhanh món', () => {
   beforeEach(() => {
-    vi.mocked(menuApi.fetchMenu).mockReset().mockResolvedValue(menu)
+    vi.mocked(menuApi.fetchMenuWithPickup)
+      .mockReset()
+      .mockResolvedValue({ categories: menu, earliestPickup: null })
     vi.mocked(menuApi.fetchMenuItem).mockReset()
   })
 

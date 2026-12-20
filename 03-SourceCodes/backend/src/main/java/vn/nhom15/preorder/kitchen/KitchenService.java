@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.nhom15.preorder.config.OrderingProperties;
 import vn.nhom15.preorder.order.LateRule;
 import vn.nhom15.preorder.order.OrderCancellationService;
-import vn.nhom15.preorder.order.OrderSource;
 import vn.nhom15.preorder.order.OrderStatus;
 import vn.nhom15.preorder.slot.KitchenPlanService;
 
@@ -51,7 +50,7 @@ public class KitchenService {
         List<KitchenOrder> preparing = new ArrayList<>();
         List<KitchenOrder> dueSoon = new ArrayList<>();
         List<KitchenOrder> upcoming = new ArrayList<>();
-        // PB-22: lịch bếp cho biết nên làm đơn nào lúc nào (làm sớm nhất có thể, trong giới hạn món còn ngon).
+        // Gợi ý theo tải bếp và khung khách nhận.
         KitchenPlanService.Snapshot snapshot = kitchenPlanService.snapshot();
         Map<Long, LocalDateTime> plannedStart = snapshot.current().firstIntervalByKey();
         for (KitchenQueueRepository.ActiveOrder active : repository.findActiveOrders(
@@ -62,23 +61,16 @@ public class KitchenService {
                         found.confirmedAt().atZoneSameInstant(clock.getZone()).toOffsetDateTime();
                 OffsetDateTime expiresAt =
                         confirmedInZone.plusSeconds(OrderCancellationService.INSTANT_CONFIRM_TIMEOUT_SECONDS);
-                pendingConfirmation.add(finish(found, false, found.slotStart(), null, expiresAt));
+                pendingConfirmation.add(finish(found, false, found.slotStart(), expiresAt));
                 continue;
             }
             LocalDateTime planned = plannedStart.get(found.id());
-            LocalDateTime prepareFrom =
-                    planned != null && planned.isBefore(found.prepareFrom()) ? planned : found.prepareFrom();
-            LocalDateTime startAllowedFrom = found.source() == OrderSource.PRE_ORDER
-                    ? snapshot.settings().earliestPreOrderStart(found.slotStart())
-                    : null;
-            if (startAllowedFrom != null && prepareFrom.isBefore(startAllowedFrom)) {
-                prepareFrom = startAllowedFrom;
-            }
+            LocalDateTime prepareFrom = planned != null ? planned : found.prepareFrom();
             KitchenOrder order = finish(
                     found,
-                    LateRule.isLate(active.status(), found.source(), found.slotStart(), found.slotEnd(), now),
+                    LateRule.isLate(
+                            active.status(), found.source(), active.instant(), found.slotStart(), found.slotEnd(), now),
                     prepareFrom,
-                    startAllowedFrom,
                     null);
             switch (groupOf(active.status(), prepareFrom, now)) {
                 case PREPARING -> preparing.add(order);
@@ -91,8 +83,7 @@ public class KitchenService {
 
     /**
      * Nhóm của một đơn: đang làm; hoặc đã xác nhận và đã tới giờ nên làm thì cần chuẩn bị; còn lại là sắp tới (bếp vẫn
-     * làm trước được, BR-21). Giờ nên làm là giờ lịch bếp xếp, nhưng không muộn hơn {@code prepWindowMinutes} phút
-     * trước giờ bắt đầu khung.
+     * làm trước được, BR-21). Giờ gợi ý xuất phát từ kế hoạch công suất.
      */
     static Group groupOf(OrderStatus status, LocalDateTime prepareFrom, LocalDateTime now) {
         if (status == OrderStatus.PREPARING) {
@@ -103,11 +94,7 @@ public class KitchenService {
 
     /** Đặt cờ trễ và viết thời điểm xác nhận theo múi giờ cửa hàng (database trả theo múi giờ của kết nối). */
     private KitchenOrder finish(
-            KitchenOrder order,
-            boolean late,
-            LocalDateTime prepareFrom,
-            LocalDateTime startAllowedFrom,
-            OffsetDateTime confirmExpiresAt) {
+            KitchenOrder order, boolean late, LocalDateTime prepareFrom, OffsetDateTime confirmExpiresAt) {
         return new KitchenOrder(
                 order.id(),
                 order.pickupCode(),
@@ -117,7 +104,7 @@ public class KitchenService {
                 order.confirmedAt().atZoneSameInstant(clock.getZone()).toOffsetDateTime(),
                 late,
                 prepareFrom,
-                startAllowedFrom,
+                order.estimatedReadyAt(),
                 confirmExpiresAt,
                 order.lines());
     }

@@ -10,7 +10,7 @@ import {
   type OrderDetail,
 } from '../../api/orders'
 import { Alert } from '../../components/Alert'
-import { timeOf } from '../../lib/orderLabels'
+import { timeOf, slotRange } from '../../lib/orderLabels'
 import { usePolling } from '../../lib/usePolling'
 import type { CartLine } from '../cart/cartContext'
 import { useCart } from '../cart/useCart'
@@ -233,7 +233,10 @@ export function OrderDetailPage() {
     <>
       {becameReady && state.order.status === 'READY' && (
         <div className="content ready-banner">
-          <Alert kind="success">Đơn của bạn đã sẵn sàng. Mời bạn đến quầy và đọc mã nhận.</Alert>
+          <Alert kind="success">
+            Đơn của bạn đã sẵn sàng. Khung nhận đã hẹn là{' '}
+            {slotRange(state.order.slotStart, state.order.slotEnd)}.
+          </Alert>
         </div>
       )}
       <OrderDetailView

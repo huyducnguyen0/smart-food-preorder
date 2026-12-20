@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,9 +25,7 @@ public class AdminSlotController {
             @NotNull(message = "Nhập công suất bếp") @Min(value = 0, message = "Công suất không âm") @Max(10_000)
             Integer defaultQuotaPoints,
 
-            /** Làm trước tối đa (phút); bỏ trống thì giữ nguyên. */
-            @Min(value = 1, message = "Thời gian làm trước phải dương") @Max(600)
-            Integer holdMinutes,
+            LocalTime kitchenOpenTime,
 
             /** Phần trăm công suất cho đơn đặt trước; bỏ trống thì giữ nguyên. */
             @Min(value = 0, message = "Từ 0 đến 100") @Max(value = 100, message = "Từ 0 đến 100")
@@ -52,13 +51,28 @@ public class AdminSlotController {
         return service.today();
     }
 
+    public record DayHours(
+            @NotNull LocalTime kitchenOpenTime,
+            @NotNull LocalTime openTime,
+            @NotNull LocalTime closeTime) {}
+
+    @GetMapping("/hours/{date}")
+    public StoreSettings hours(@PathVariable LocalDate date) {
+        return service.hoursFor(date);
+    }
+
+    @PutMapping("/hours/{date}")
+    public StoreSettings hours(@PathVariable LocalDate date, @Valid @RequestBody DayHours request) {
+        return service.dayHours(date, request.kitchenOpenTime(), request.openTime(), request.closeTime());
+    }
+
     @PutMapping("/settings")
     public AdminSlotService.AdminDay updateSettings(@Valid @RequestBody SettingsRequest request) {
         return service.updateSettings(
                 request.openTime(),
                 request.closeTime(),
                 request.defaultQuotaPoints(),
-                request.holdMinutes(),
+                request.kitchenOpenTime(),
                 request.preOrderSharePercent(),
                 request.pickupLimitOrders());
     }

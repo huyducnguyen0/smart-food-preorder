@@ -204,8 +204,9 @@ const day: AdminDay = {
   openTime: '10:00',
   closeTime: '21:00',
   defaultQuotaPoints: 20,
+  defaults: { openTime: '10:00', closeTime: '21:00', kitchenOpenTime: '09:15' },
   slotMinutes: 15,
-  holdMinutes: 45,
+  kitchenOpenTime: '09:15',
   preOrderSharePercent: 70,
   pickupLimitOrders: 8,
   slots: [
@@ -234,6 +235,7 @@ const day: AdminDay = {
 
 describe('AdminSlotsPage (UC-14)', () => {
   beforeEach(() => {
+    vi.mocked(adminApi.fetchDayHours).mockResolvedValue(day.defaults)
     vi.mocked(adminApi.fetchAdminDay).mockReset().mockResolvedValue(day)
     vi.mocked(adminApi.updateSettings).mockReset().mockResolvedValue(day)
     vi.mocked(adminApi.setSlotQuota).mockReset().mockResolvedValue(day)
@@ -244,7 +246,7 @@ describe('AdminSlotsPage (UC-14)', () => {
 
     expect(await screen.findByText('Bếp làm 10/20 · nhận 1 đơn')).toBeInTheDocument()
     expect(screen.getByText('Bếp làm 0/8 (riêng) · nhận 0 đơn')).toBeInTheDocument()
-    expect(screen.getByLabelText('Mở cửa')).toHaveValue('10:00')
+    expect(screen.getByLabelText('Quầy bắt đầu giao')).toHaveValue('10:00')
     expect(screen.getByLabelText('Công suất bếp (điểm/15 phút)')).toHaveValue('20')
   })
 
@@ -262,7 +264,7 @@ describe('AdminSlotsPage (UC-14)', () => {
       openTime: '10:00',
       closeTime: '21:00',
       defaultQuotaPoints: 25,
-      holdMinutes: 45,
+      kitchenOpenTime: '09:15',
       preOrderSharePercent: 60,
       pickupLimitOrders: 8,
     })
@@ -303,8 +305,8 @@ const placed: OrderDetail = {
   slotStart: '2031-03-05T11:00',
   slotEnd: '2031-03-05T11:15',
   status: 'CONFIRMED',
-  paymentStatus: 'PAID',
-  paymentMethod: 'CASH',
+  paymentStatus: 'UNPAID',
+  paymentMethod: null,
   totalAmount: 90000,
   confirmedAt: '2031-03-05T11:02:00+07:00',
   lines: [{ menuItemId: 12, name: 'Burger bò', quantity: 2, unitPrice: 45000, lineTotal: 90000 }],
@@ -371,10 +373,10 @@ describe('WalkInPanel (UC-07)', () => {
       { menuItemId: 12, quantity: 2, unitPrice: 45000 },
     ])
 
-    await userEvent.click(screen.getByRole('button', { name: 'Đã thu tiền mặt' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Giữ suất và tạo đơn' }))
 
     const request = vi.mocked(counterApi.confirmWalkIn).mock.calls[0][0]
-    expect(request).toMatchObject({ slotStart: '2031-03-05T11:00', paymentMethod: 'CASH' })
+    expect(request).toMatchObject({ slotStart: '2031-03-05T11:00' })
     expect(await screen.findByText('W4LK22')).toBeInTheDocument()
     expect(onCreated).toHaveBeenCalled()
   })
@@ -390,10 +392,10 @@ describe('WalkInPanel (UC-07)', () => {
     renderWithAuth(<WalkInPanel onCreated={() => undefined} />, { auth: { user: counter } })
     await pickTwoBurgers()
     await userEvent.click(screen.getByRole('button', { name: 'Xem khung dự kiến' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Đã thu tiền mặt' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Giữ suất và tạo đơn' }))
 
     expect(await screen.findByText(/Khung mới: 11:15 – 11:30/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Đã thu tiền mặt' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Giữ suất và tạo đơn' }))
 
     const [first, second] = vi.mocked(counterApi.confirmWalkIn).mock.calls
     expect(second[0].slotStart).toBe('2031-03-05T11:15')

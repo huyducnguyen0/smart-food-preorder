@@ -11,6 +11,10 @@ Khi mở chat mới trong dự án, có thể yêu cầu: “Tiếp tục theo A
 
 Khách có thể **chọn giờ nhận** để được xác nhận ngay khi còn chỗ hoặc **đặt lấy luôn** để hệ thống tìm khung sớm nhất và chờ bếp xác nhận trong 60 giây. Nếu bếp từ chối hoặc hết hạn, hệ thống trả lại chỗ và khách có thể chọn giờ khác. Mục “Tôi” hiển thị tài khoản và cho phép xác nhận đăng xuất. Xem [quy tắc trạng thái đơn](01-ManagedArea/02-Requirements/SRS/SRS.md#b5-trạng-thái-đơn) và [PR #33](https://github.com/huyducnguyen0/smart-food-preorder/pull/33).
 
+Khách đặt trước chọn khoảng nên tới quầy. Bếp lên lịch để xong từ đầu khung, có thể bắt đầu sớm và báo giờ xong mới khi trễ. Quản lý đặt giờ ca bếp và giờ quầy riêng theo ngày. Khách mua trực tiếp được giữ suất trước khi quầy thu tiền. Quy tắc hiện hành nằm ở [SRS](01-ManagedArea/02-Requirements/SRS/SRS.md).
+
+Khách và quản lý đổi mật khẩu trong mục “Tôi”. Nhân viên bếp và quầy bấm tên ở đầu trang để vào tài khoản.
+
 ## Bản demo v1.0.0
 
 Ngày 2026-11-26 hoàn thiện PB-22 để kiểm tra cả hai nguồn đơn trên cùng một lịch bếp, áp dụng cửa sổ bắt đầu theo BR-39 và sửa cách tính tải bếp còn lại. Docker demo đã qua bốn vai trò, kiểm tra tranh công suất và bàn giao. Bộ kiểm tra gồm 443 test backend và 151 test frontend.

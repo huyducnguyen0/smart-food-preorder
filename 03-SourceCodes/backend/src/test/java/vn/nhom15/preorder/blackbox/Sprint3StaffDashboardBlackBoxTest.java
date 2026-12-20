@@ -151,7 +151,7 @@ class Sprint3StaffDashboardBlackBoxTest extends BlackBoxBase {
                                 "/api/counter/walk-in",
                                 login("quay1@example.com"),
                                 "{\"requestId\":\"" + newRequestId() + "\",\"slotStart\":\"" + slot("11:15")
-                                        + "\",\"paymentMethod\":\"CASH\",\"lines\":[" + line("Khoai tây chiên", 1)
+                                        + "\",\"lines\":[" + line("Khoai tây chiên", 1)
                                         + "]}")
                         .status())
                 .isEqualTo(201);
@@ -210,7 +210,7 @@ class Sprint3StaffDashboardBlackBoxTest extends BlackBoxBase {
 
         assertThat((Integer) result.at("$.stats.noShow")).isEqualTo(1);
         assertThat((Integer) result.at("$.stats.heldPoints")).isEqualTo(5);
-        assertThat((Integer) result.at("$.stats.quotaPoints")).isEqualTo(880);
+        assertThat((Integer) result.at("$.stats.quotaPoints")).isEqualTo(900);
         assertThat((Integer) result.at("$.stats.plannedPoints")).isZero();
         assertThat((Integer) result.at("$.stats.remainingCapacityPoints")).isEqualTo(640);
         assertThat((Integer) result.at("$.stats.quotaUsagePercent")).isZero();

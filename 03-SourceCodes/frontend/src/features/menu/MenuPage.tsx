@@ -2,7 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
 import { messageOf } from '../../api/errorMessages'
-import { fetchMenu, fetchMenuItem, type MenuCategory, type MenuItem } from '../../api/menu'
+import {
+  fetchMenuWithPickup,
+  fetchMenuItem,
+  type MenuCategory,
+  type MenuItem,
+} from '../../api/menu'
 import { Alert } from '../../components/Alert'
 import { DishThumb } from '../../components/DishThumb'
 import { Icon } from '../../components/Icon'
@@ -16,7 +21,11 @@ import { MenuItemModal } from './MenuItemModal'
 type MenuState =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
-  | { kind: 'ready'; categories: MenuCategory[] }
+  | {
+      kind: 'ready'
+      categories: MenuCategory[]
+      earliestPickup: { start: string; end: string } | null
+    }
 
 type SortOrder = 'default' | 'price-asc' | 'price-desc'
 
@@ -187,8 +196,8 @@ export function MenuPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchMenu(controller.signal)
-      .then((categories) => setState({ kind: 'ready', categories }))
+    fetchMenuWithPickup(controller.signal)
+      .then((menu) => setState({ kind: 'ready', ...menu }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
         // UC-03 E1: báo lỗi và cho thử lại; không hiện dữ liệu cũ như dữ liệu hiện tại.
@@ -314,7 +323,13 @@ export function MenuPage() {
             SnapBite · Chuẩn bị sẵn theo khung giờ
           </span>
           <strong>Đặt trước, đến là có</strong>
-          <span>Chọn giờ nhận, cửa hàng làm sẵn cho bạn.</span>
+          {state.kind === 'ready' && (
+            <span>
+              {state.earliestPickup
+                ? `Có thể nhận sớm nhất từ ${state.earliestPickup.start.slice(11, 16)}. Khung cụ thể tùy món và số lượng.`
+                : 'Hôm nay đã hết khung có thể đặt trước.'}
+            </span>
+          )}
           <div className="hero-pills">
             <span className="hero-pill">
               <Icon name="clock" />
@@ -322,7 +337,7 @@ export function MenuPage() {
             </span>
             <span className="hero-pill">
               <Icon name="zap" />
-              Đặt lấy luôn trong 60s
+              Lấy ngay · Chờ bếp xác nhận tối đa 60 giây
             </span>
             <span className="hero-pill">
               <Icon name="check" />

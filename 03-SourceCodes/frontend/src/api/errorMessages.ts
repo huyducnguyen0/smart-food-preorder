@@ -17,7 +17,6 @@ const MESSAGES: Record<string, string> = {
   ORDER_TOO_LARGE: 'Đơn quá lớn cho một khung giờ, vui lòng bớt món hoặc liên hệ cửa hàng.',
   SLOT_FULL: 'Khung giờ này vừa hết chỗ, vui lòng chọn khung khác.',
   INVALID_STATUS_TRANSITION: 'Đơn đã thay đổi trạng thái, danh sách sẽ được làm mới.',
-  PREPARATION_TOO_EARLY: 'Đơn chưa vào cửa sổ làm của bếp. Hãy đợi đến giờ hiển thị trên đơn.',
   ALREADY_PAID: 'Đơn này đã được ghi nhận thanh toán.',
   ORDER_NOT_PAYABLE: 'Đơn đã kết thúc hoặc bị hủy nên không ghi nhận thanh toán được.',
   PICKUP_CODE_MISMATCH: 'Mã nhận không khớp với đơn, hỏi lại khách và nhập lại.',

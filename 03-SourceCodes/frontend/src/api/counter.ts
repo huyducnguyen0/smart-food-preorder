@@ -22,6 +22,7 @@ export type CounterOrder = {
   /** Đơn READY đã quá giờ kết thúc khung + thời gian chờ: được đánh dấu không đến nhận (BR-25). */
   overdue: boolean
   /** Đơn của ngày đã qua mà chưa kết thúc: cửa hàng cần dọn (hủy hoặc đánh dấu không đến nhận). */
+  estimatedReadyAt?: string | null
   stale: boolean
 }
 
@@ -60,12 +61,11 @@ export function estimateWalkIn(lines: WalkInLine[]) {
   })
 }
 
-/** UC-07 bước 5–7: xác nhận đơn walk-in khách đã đồng ý, kèm phương thức đã thu (BR-20). */
+/** UC-07 bước 5–7: xác nhận đơn walk-in khách đã đồng ý, giữ suất rồi mới thu tiền (BR-20). */
 export function confirmWalkIn(request: {
   requestId: string
   slotStart: string
   lines: WalkInLine[]
-  paymentMethod: PaymentMethod
 }) {
   return apiFetch<OrderDetail>('/api/counter/walk-in', { method: 'POST', body: request })
 }

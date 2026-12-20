@@ -199,7 +199,7 @@ class Sprint2AdminBlackBoxTest extends BlackBoxBase {
         assertThat((String) day.at("$.openTime")).isEqualTo("10:00");
         assertThat((String) day.at("$.closeTime")).isEqualTo("21:00");
         assertThat((Integer) day.at("$.defaultQuotaPoints")).isEqualTo(20);
-        assertThat(day.<List<Object>>at("$.slots")).hasSize(44);
+        assertThat(day.<List<Object>>at("$.slots")).hasSize(45);
         assertThat(day.<List<Integer>>at("$.slots[?(@.start == '" + slot("12:00") + "')].heldPoints"))
                 .containsExactly(10);
         assertThat(day.<List<Integer>>at("$.slots[?(@.start == '" + slot("12:00") + "')].openOrders"))
@@ -214,18 +214,17 @@ class Sprint2AdminBlackBoxTest extends BlackBoxBase {
         Res updated = put("/api/admin/settings", login("quanly@example.com"), settingsJson("11:00", "14:00", 10));
 
         assertThat(updated.status()).isEqualTo(200);
-        assertThat(updated.<List<Object>>at("$.slots")).hasSize(12);
+        assertThat(updated.<List<Object>>at("$.slots")).hasSize(17);
         Res slots = get("/api/slots?lines=" + item("Burger bò").id() + ":3", login("khach1@example.com"));
         assertThat(slots.<List<String>>at("$.slots[*].start")).first().isEqualTo(slot("11:30"));
         assertThat(slots.<List<String>>at("$.slots[*].start")).last().isEqualTo(slot("13:45"));
-        assertThat((String) slots.at("$.unavailableReason"))
-                .as("15 điểm > quota mới 10")
-                .isEqualTo("ORDER_TOO_LARGE");
+        assertThat(slots.<List<Boolean>>at("$.slots[*].bookable")).containsOnly(true);
     }
 
     @Test
     @DisplayName("TC-CFG-03 Quota mặc định thấp hơn điểm khung đang giữ: bị từ chối (BR-11)")
     void cfg03() throws Exception {
+        kitchenUnavailableBefore("11:45");
         order(login("khach1@example.com"), "12:00", line("Burger bò", 3));
 
         Res result = put("/api/admin/settings", login("quanly@example.com"), settingsJson("10:00", "21:00", 14));
@@ -276,8 +275,8 @@ class Sprint2AdminBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-CFG-06 Sửa công suất riêng một khoảng làm: áp dụng ngay cho khách; trả về mặc định bằng null")
     void cfg06() throws Exception {
-        // Công suất riêng của khoảng làm 12:00–12:15. Với cấu hình làm trước 15 phút của bộ test này, khoảng đó làm
-        // đơn của khung nhận 12:15 (PB-22).
+        kitchenUnavailableBefore("12:00");
+        // Trước 12:00 bếp hết công suất. Đơn hẹn 12:15 chỉ còn một khoảng làm.
         MockHttpSession manager = login("quanly@example.com");
 
         Res result = put("/api/admin/slots/today/12:00/quota", manager, "{\"quota\":4}");
@@ -286,7 +285,7 @@ class Sprint2AdminBlackBoxTest extends BlackBoxBase {
         Res slots = get("/api/slots?lines=" + item("Burger bò").id() + ":1", login("khach1@example.com"));
         assertThat(slots.<List<Boolean>>at("$.slots[?(@.start == '" + slot("12:15") + "')].bookable"))
                 .containsExactly(false);
-        assertThat(slots.<List<Boolean>>at("$.slots[?(@.start == '" + slot("12:00") + "')].bookable"))
+        assertThat(slots.<List<Boolean>>at("$.slots[?(@.start == '" + slot("12:30") + "')].bookable"))
                 .containsExactly(true);
 
         put("/api/admin/slots/today/12:00/quota", manager, "{\"quota\":null}");
@@ -298,6 +297,7 @@ class Sprint2AdminBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-CFG-07 Giảm công suất tới mức bếp không còn kịp đơn đã nhận: bị từ chối; vừa đủ thì được (BR-11)")
     void cfg07() throws Exception {
+        kitchenUnavailableBefore("11:45");
         // Đơn 10 điểm nhận lúc 12:00 được làm trong khoảng 11:45–12:00 (làm trước 15 phút).
         order(login("khach1@example.com"), "12:00", line("Burger bò", 2));
         MockHttpSession manager = login("quanly@example.com");

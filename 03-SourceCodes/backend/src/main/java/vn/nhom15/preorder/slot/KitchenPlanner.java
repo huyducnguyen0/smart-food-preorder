@@ -10,9 +10,7 @@ import java.util.Map;
 /**
  * Xếp lịch bếp (PB-22): chia điểm công việc của các đơn vào các khoảng làm 15 phút, mỗi khoảng có công suất riêng.
  *
- * <p>Cách xếp: đơn có hạn sớm hơn được xếp trước; mỗi đơn lấp vào khoảng làm <b>sớm nhất</b> còn trống trong cửa sổ
- * của nó. Nhờ vậy bếp tranh thủ làm trước lúc vắng, giờ đông còn trống cho khách tại quầy. Đơn đặt trước chỉ được dùng
- * một phần công suất mỗi khoảng (phần còn lại dành cho walk-in).
+ * <p>Ưu tiên đơn trễ và hạn sớm. Đặt trước được xếp sát giờ nhận; walk-in được xếp sớm để giảm thời gian chờ.
  *
  * <p>Bảo đảm: lịch trả về "xếp được" thì không khoảng nào vượt công suất, nên không bao giờ nhận đơn quá sức bếp. Cách
  * xếp đơn giản này không phải tối ưu tuyệt đối trong mọi trường hợp: hiếm khi nó từ chối một đơn mà một cách xếp khéo
@@ -46,7 +44,18 @@ public final class KitchenPlanner {
      * @param work điểm công việc
      * @param late đơn đã quá hạn: vẫn được ưu tiên xếp sớm nhất nhưng không làm lịch "không xếp được"
      */
-    public record Job(Long key, Kind kind, LocalDateTime release, LocalDateTime deadline, int work, boolean late) {}
+    public record Job(
+            Long key,
+            Kind kind,
+            LocalDateTime release,
+            LocalDateTime deadline,
+            int work,
+            boolean late,
+            boolean preparing) {
+        public Job(Long key, Kind kind, LocalDateTime release, LocalDateTime deadline, int work, boolean late) {
+            this(key, kind, release, deadline, work, late, false);
+        }
+    }
 
     /**
      * Kết quả xếp.
@@ -85,13 +94,16 @@ public final class KitchenPlanner {
         // Đơn quá hạn xếp trước tiên (cần làm gấp), rồi theo hạn, rồi theo mốc được làm.
         List<Job> ordered = new ArrayList<>(jobs);
         ordered.sort(Comparator.comparing((Job job) -> !job.late())
+                .thenComparing(job -> !job.preparing())
                 .thenComparing(Job::deadline)
                 .thenComparing(Job::release));
 
         boolean feasible = true;
         for (Job job : ordered) {
             int need = job.work();
-            for (int i = 0; i < n && need > 0; i++) {
+            boolean nearPickup = job.kind() == Kind.PRE_ORDER && !job.late() && !job.preparing();
+            for (int step = 0; step < n && need > 0; step++) {
+                int i = nearPickup ? n - step - 1 : step;
                 LocalDateTime start = intervals.get(i).start();
                 LocalDateTime end = start.plusMinutes(intervalMinutes);
                 if (start.isBefore(job.release()) || (!job.late() && end.isAfter(job.deadline()))) {
@@ -109,7 +121,7 @@ public final class KitchenPlanner {
                 need -= take;
                 planned.merge(start, take, Integer::sum);
                 if (job.key() != null) {
-                    firstByKey.putIfAbsent(job.key(), start);
+                    firstByKey.merge(job.key(), start, (a, b) -> a.isBefore(b) ? a : b);
                 }
             }
             if (need > 0 && !job.late()) {

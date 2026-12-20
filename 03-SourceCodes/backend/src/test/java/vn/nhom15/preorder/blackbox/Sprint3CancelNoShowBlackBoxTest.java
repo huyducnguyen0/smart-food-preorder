@@ -26,8 +26,8 @@ class Sprint3CancelNoShowBlackBoxTest extends BlackBoxBase {
         Res created = post(
                 "/api/counter/walk-in",
                 login("quay1@example.com"),
-                "{\"requestId\":\"" + newRequestId() + "\",\"slotStart\":\"" + slot(hhmm)
-                        + "\",\"paymentMethod\":\"CASH\",\"lines\":[" + line("Burger bò", 1) + "]}");
+                "{\"requestId\":\"" + newRequestId() + "\",\"slotStart\":\"" + slot(hhmm) + "\",\"lines\":["
+                        + line("Burger bò", 1) + "]}");
         assertThat(created.status()).isEqualTo(201);
         return ((Number) created.json("$.id")).longValue();
     }
@@ -120,6 +120,7 @@ class Sprint3CancelNoShowBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-CAN-05 Sau khi hủy, khách đặt lại được khung vừa đầy và giới hạn đơn mở được giải phóng")
     void can05() throws Exception {
+        kitchenUnavailableBefore("11:45");
         setQuotaOverride("12:00", 5);
         long id = place("12:00", line("Burger bò", 1));
         assertThat(order(login("khach1@example.com"), "12:00", line("Burger bò", 1))

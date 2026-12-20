@@ -13,10 +13,10 @@ Trạng thái: Đặc tả ngắn lập ở Sprint 2 ngày 2026-10-28 theo chế
 1. Quầy: mở "Quầy", phần "Tạo đơn tại quầy".
 2. Quầy: chọn món và số lượng từ món còn bán. Không cần thông tin khách (BR-20).
 3. Hệ thống: tính khung dự kiến **sớm nhất tính từ khung hiện tại** còn đủ quota (BR-18, không áp mốc 30 phút) và số tiền cần thu. Chưa giữ quota (BR-19).
-4. Quầy: báo khách; khách đồng ý thì thu tiền và chọn "Đã thu tiền mặt" hoặc "Đã thu chuyển khoản".
+4. Quầy: báo khách; khách đồng ý thì chọn "Giữ suất và tạo đơn".
 5. Hệ thống: kiểm tra lại món và giá, giữ quota cho khung đã báo qua UC-17 (BR-09, BR-10).
-6. Hệ thống: tạo đơn nguồn walk-in, `CONFIRMED`, **`PAID`** kèm phương thức (BR-20), ghi nhân viên tạo, cấp mã nhận.
-7. Hệ thống: hiện mã nhận để đọc cho khách. Đơn vào hàng chờ bếp và danh sách quầy như pre-order.
+6. Hệ thống: tạo đơn nguồn walk-in, `CONFIRMED`, **`UNPAID`** (BR-20), ghi nhân viên tạo, cấp mã nhận.
+7. Hệ thống: hiện mã nhận để đọc cho khách. Đơn vào hàng chờ bếp và danh sách quầy. Nhân viên thu tiền rồi ghi nhận theo mã đơn bằng UC-08.
 
 ## Luồng lỗi
 - **E1 — Không còn khung đủ chỗ hôm nay / đơn lớn hơn quota mọi khung**: báo, không tạo đơn.
@@ -29,7 +29,6 @@ Trạng thái: Đặc tả ngắn lập ở Sprint 2 ngày 2026-10-28 theo chế
 ## Ghi chú
 - Kiểm chứng NFR-01 với hai kênh: 25 pre-order và 25 walk-in cùng lúc vào một khung quota 20, mỗi đơn 3 điểm: đúng 6 đơn được nhận (TC-CON-08).
 - Sprint 4 (2026-10-31, PB-22): khung dự kiến là khung nhận sớm nhất mà bếp còn xếp kịp làm từ bây giờ và quầy còn chỗ (BR-18 sửa đổi). Walk-in dùng được cả phần công suất dành riêng cho walk-in (BR-40).
-- Lựa chọn chưa xác nhận: phải trả tiền trước khi xác nhận (không có walk-in "chưa thanh toán"); tối đa 99 phần một món trên màn hình.
 
 ## Output chuyển giao
 `POST /api/counter/walk-in/estimate`, `POST /api/counter/walk-in`, migration V8, test TC-WALK-01 → 10, TC-CON-08.

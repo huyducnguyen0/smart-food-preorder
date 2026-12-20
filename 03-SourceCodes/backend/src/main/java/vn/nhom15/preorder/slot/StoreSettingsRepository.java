@@ -1,5 +1,6 @@
 package vn.nhom15.preorder.slot;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -10,9 +11,11 @@ import org.springframework.stereotype.Repository;
 public class StoreSettingsRepository {
 
     private static final String SELECT_SQL = """
-            SELECT open_time, close_time, default_quota_points, hold_minutes, preorder_share_percent,
-                   pickup_limit_orders
-            FROM store_settings WHERE id = 1
+            SELECT COALESCE(d.open_time,s.open_time) AS open_time,
+                   COALESCE(d.close_time,s.close_time) AS close_time,
+                   COALESCE(d.kitchen_open_time,s.kitchen_open_time) AS kitchen_open_time,
+                   default_quota_points, preorder_share_percent, pickup_limit_orders
+            FROM store_settings s LEFT JOIN store_day_hours d ON d.service_date = ? WHERE s.id = 1
             """;
 
     private final JdbcTemplate jdbcTemplate;
@@ -48,29 +51,39 @@ public class StoreSettingsRepository {
         jdbcTemplate.update(
                 """
                         UPDATE store_settings
-                        SET open_time = ?, close_time = ?, default_quota_points = ?, hold_minutes = ?,
+                        SET open_time = ?, close_time = ?, default_quota_points = ?, kitchen_open_time = ?,
                             preorder_share_percent = ?, pickup_limit_orders = ?, updated_at = now()
                         WHERE id = 1
                         """,
                 settings.openTime(),
                 settings.closeTime(),
                 settings.defaultQuotaPoints(),
-                settings.holdMinutes(),
+                settings.kitchenOpenTime(),
                 settings.preOrderSharePercent(),
                 settings.pickupLimitOrders());
     }
 
+    public void updateDay(LocalDate day, StoreSettings settings) {
+        jdbcTemplate.update("""
+                INSERT INTO store_day_hours (service_date, kitchen_open_time, open_time, close_time)
+                VALUES (?, ?, ?, ?) ON CONFLICT (service_date) DO UPDATE
+                SET kitchen_open_time = EXCLUDED.kitchen_open_time, open_time = EXCLUDED.open_time,
+                    close_time = EXCLUDED.close_time
+                """, day, settings.kitchenOpenTime(), settings.openTime(), settings.closeTime());
+    }
+
     /** Cấu hình hiện tại. Thiếu dòng cấu hình là lỗi cài đặt, không phải lỗi người dùng. */
-    public StoreSettings get() {
+    public StoreSettings get(LocalDate day) {
         List<StoreSettings> found = jdbcTemplate.query(
                 SELECT_SQL,
                 (rs, rowNum) -> new StoreSettings(
                         rs.getObject("open_time", LocalTime.class),
                         rs.getObject("close_time", LocalTime.class),
                         rs.getInt("default_quota_points"),
-                        rs.getInt("hold_minutes"),
+                        rs.getObject("kitchen_open_time", LocalTime.class),
                         rs.getInt("preorder_share_percent"),
-                        rs.getInt("pickup_limit_orders")));
+                        rs.getInt("pickup_limit_orders")),
+                day);
         if (found.isEmpty()) {
             throw new IllegalStateException("Chưa có cấu hình cửa hàng (bảng store_settings trống)");
         }

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   fetchAdminDay,
+  fetchDayHours,
+  saveDayHours,
+  type StoreHours,
   setSlotQuota,
   updateSettings,
   type AdminDay,
@@ -25,6 +28,86 @@ function describe(error: unknown): string {
     }
   }
   return messageOf(error)
+}
+
+function DayHoursForm({ today, onSaved }: { today: string; onSaved: () => void }) {
+  const [date, setDate] = useState(today)
+  const [hours, setHours] = useState<StoreHours | null>(null)
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    if (date >= today) {
+      fetchDayHours(date, controller.signal)
+        .then((value) => {
+          if (!controller.signal.aborted) setHours(value)
+        })
+        .catch((error: unknown) => {
+          if (!controller.signal.aborted) setNotice(describe(error))
+        })
+    }
+    return () => controller.abort()
+  }, [date, today])
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (!hours) return
+    setBusy(true)
+    try {
+      await saveDayHours(date, hours)
+      setNotice('Đã lưu giờ phục vụ ngày đã chọn.')
+      onSaved()
+    } catch (error) {
+      setNotice(describe(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form className="admin-form" onSubmit={save}>
+      <h2>Giờ riêng theo ngày</h2>
+      <label className="field">
+        Ngày phục vụ
+        <input
+          type="date"
+          min={today}
+          value={date}
+          disabled={busy}
+          onChange={(event) => {
+            setHours(null)
+            setNotice('')
+            setDate(event.target.value)
+          }}
+        />
+      </label>
+      {hours && (
+        <div className="admin-row">
+          {(
+            [
+              ['kitchenOpenTime', 'Bếp vào ca'],
+              ['openTime', 'Quầy mở'],
+              ['closeTime', 'Quầy đóng'],
+            ] as const
+          ).map(([field, label]) => (
+            <label className="field" key={field}>
+              {label}
+              <input
+                type="time"
+                required
+                step={900}
+                value={hours[field]}
+                disabled={busy}
+                onChange={(event) => setHours({ ...hours, [field]: event.target.value })}
+              />
+            </label>
+          ))}
+        </div>
+      )}
+      <button className="btn" disabled={busy || !hours}>
+        Lưu giờ ngày đã chọn
+      </button>
+      {notice && <p role="status">{notice}</p>}
+    </form>
+  )
 }
 
 function SlotRow({
@@ -91,7 +174,7 @@ export function AdminSlotsPage() {
     openTime: '',
     closeTime: '',
     defaultQuotaPoints: '',
-    holdMinutes: '',
+    kitchenOpenTime: '',
     preOrderSharePercent: '',
     pickupLimitOrders: '',
   })
@@ -102,10 +185,10 @@ export function AdminSlotsPage() {
   const apply = useCallback((data: AdminDay) => {
     setDay(data)
     setSettings({
-      openTime: data.openTime,
-      closeTime: data.closeTime,
+      openTime: data.defaults.openTime,
+      closeTime: data.defaults.closeTime,
       defaultQuotaPoints: String(data.defaultQuotaPoints),
-      holdMinutes: String(data.holdMinutes),
+      kitchenOpenTime: data.defaults.kitchenOpenTime,
       preOrderSharePercent: String(data.preOrderSharePercent),
       pickupLimitOrders: String(data.pickupLimitOrders),
     })
@@ -145,12 +228,9 @@ export function AdminSlotsPage() {
       setMessage({ kind: 'danger', text: 'Công suất bếp phải là số nguyên không âm.' })
       return
     }
-    const hold = Number(settings.holdMinutes)
     const share = Number(settings.preOrderSharePercent)
     const limit = Number(settings.pickupLimitOrders)
     if (
-      !Number.isInteger(hold) ||
-      hold < 15 ||
       !Number.isInteger(share) ||
       share < 0 ||
       share > 100 ||
@@ -159,7 +239,7 @@ export function AdminSlotsPage() {
     ) {
       setMessage({
         kind: 'danger',
-        text: 'Làm trước tối thiểu 15 phút, phần đặt trước từ 0 đến 100%, quầy ít nhất 1 đơn.',
+        text: 'Phần đặt trước từ 0 đến 100%, quầy ít nhất 1 đơn.',
       })
       return
     }
@@ -169,7 +249,7 @@ export function AdminSlotsPage() {
           openTime: settings.openTime,
           closeTime: settings.closeTime,
           defaultQuotaPoints: quota,
-          holdMinutes: hold,
+          kitchenOpenTime: settings.kitchenOpenTime,
           preOrderSharePercent: share,
           pickupLimitOrders: limit,
         }),
@@ -191,7 +271,7 @@ export function AdminSlotsPage() {
       >
         <div className="admin-row">
           <label className="field">
-            <span>Mở cửa</span>
+            <span>Quầy bắt đầu giao</span>
             <input
               type="time"
               step={900}
@@ -219,11 +299,12 @@ export function AdminSlotsPage() {
         </div>
         <div className="admin-row">
           <label className="field">
-            <span>Làm trước tối đa (phút)</span>
+            <span>Bếp bắt đầu ca</span>
             <input
-              inputMode="numeric"
-              value={settings.holdMinutes}
-              onChange={(e) => setSettings((s) => ({ ...s, holdMinutes: e.target.value }))}
+              type="time"
+              step={900}
+              value={settings.kitchenOpenTime}
+              onChange={(e) => setSettings((s) => ({ ...s, kitchenOpenTime: e.target.value }))}
             />
           </label>
           <label className="field">
@@ -247,12 +328,17 @@ export function AdminSlotsPage() {
           Lưu cấu hình
         </button>
         <p className="muted">
-          Giờ đúng mốc 15 phút. Bếp xếp lịch làm trước trong giới hạn "làm trước tối đa"; phần còn
-          lại của công suất dành cho khách tại quầy. Không thu hẹp giờ hay giảm công suất tới mức
-          bếp không còn kịp làm đơn đã nhận.
+          Giờ mặc định áp dụng cho các ngày chưa đặt lịch riêng. Mỗi khung dài 15 phút.
         </p>
       </form>
 
+      {day && (
+        <DayHoursForm
+          key={day.defaults.kitchenOpenTime + day.defaults.openTime + day.defaults.closeTime}
+          today={day.date}
+          onSaved={() => setTick((n) => n + 1)}
+        />
+      )}
       {day && (
         <section aria-label="Khung hôm nay">
           <h2 className="section-title">Khung hôm nay ({day.slots.length})</h2>

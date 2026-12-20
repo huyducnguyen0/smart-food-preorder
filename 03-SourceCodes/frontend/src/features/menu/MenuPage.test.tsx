@@ -49,22 +49,29 @@ const loginRoute = <Route path="/login" element={<p>TRANG ĐĂNG NHẬP</p>} />
 
 describe('MenuPage', () => {
   beforeEach(() => {
-    vi.mocked(menuApi.fetchMenu).mockReset()
+    vi.mocked(menuApi.fetchMenuWithPickup).mockReset()
   })
 
   it('hiện món theo nhóm kèm giá (UC-03 bước 2)', async () => {
-    vi.mocked(menuApi.fetchMenu).mockResolvedValue(menu)
+    vi.mocked(menuApi.fetchMenuWithPickup).mockResolvedValue({
+      categories: menu,
+      earliestPickup: { start: '2031-03-05T09:00', end: '2031-03-05T09:15' },
+    })
     renderWithAuth(<MenuPage />)
 
     expect(await screen.findByRole('heading', { name: 'Burger' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Đồ uống' })).toBeInTheDocument()
     expect(screen.getByText('Burger bò')).toBeInTheDocument()
+    expect(screen.getByText(/Có thể nhận sớm nhất từ 09:00/)).toBeInTheDocument()
     expect(screen.getByText('45.000đ')).toBeInTheDocument()
     expect(screen.getByText('20.000đ')).toBeInTheDocument()
   })
 
   it('món tạm hết có nhãn và không có nút thêm vào giỏ (BR-04, A2)', async () => {
-    vi.mocked(menuApi.fetchMenu).mockResolvedValue(menu)
+    vi.mocked(menuApi.fetchMenuWithPickup).mockResolvedValue({
+      categories: menu,
+      earliestPickup: null,
+    })
     renderWithAuth(<MenuPage />)
 
     await screen.findByText('Burger gà giòn')
@@ -77,7 +84,10 @@ describe('MenuPage', () => {
   })
 
   it('lọc theo nhóm món (UC-03 bước 3)', async () => {
-    vi.mocked(menuApi.fetchMenu).mockResolvedValue(menu)
+    vi.mocked(menuApi.fetchMenuWithPickup).mockResolvedValue({
+      categories: menu,
+      earliestPickup: null,
+    })
     renderWithAuth(<MenuPage />)
     await screen.findByText('Burger bò')
 
@@ -95,7 +105,10 @@ describe('MenuPage', () => {
   })
 
   it('khách vãng lai bấm thêm vào giỏ thì phải đăng nhập, món chưa được thêm (UC-03 A3)', async () => {
-    vi.mocked(menuApi.fetchMenu).mockResolvedValue(menu)
+    vi.mocked(menuApi.fetchMenuWithPickup).mockResolvedValue({
+      categories: menu,
+      earliestPickup: null,
+    })
     renderWithAuth(<MenuPage />, { extraRoutes: loginRoute })
     await screen.findByText('Burger bò')
 
@@ -105,7 +118,10 @@ describe('MenuPage', () => {
   })
 
   it('xem menu không cần đăng nhập, và khách đã đăng nhập thấy cùng nội dung', async () => {
-    vi.mocked(menuApi.fetchMenu).mockResolvedValue(menu)
+    vi.mocked(menuApi.fetchMenuWithPickup).mockResolvedValue({
+      categories: menu,
+      earliestPickup: null,
+    })
     renderWithAuth(<MenuPage />, { auth: { user: customer } })
 
     expect(await screen.findByText('Burger bò')).toBeInTheDocument()
@@ -113,7 +129,10 @@ describe('MenuPage', () => {
   })
 
   it('menu rỗng thì báo chưa có món, không phải lỗi (UC-03 A1)', async () => {
-    vi.mocked(menuApi.fetchMenu).mockResolvedValue([])
+    vi.mocked(menuApi.fetchMenuWithPickup).mockResolvedValue({
+      categories: [],
+      earliestPickup: null,
+    })
     renderWithAuth(<MenuPage />)
 
     expect(await screen.findByText('Hiện chưa có món.')).toBeInTheDocument()
@@ -121,9 +140,9 @@ describe('MenuPage', () => {
   })
 
   it('lỗi tải thì báo lỗi, không hiện món, và thử lại được (UC-03 E1)', async () => {
-    vi.mocked(menuApi.fetchMenu)
+    vi.mocked(menuApi.fetchMenuWithPickup)
       .mockRejectedValueOnce(new ApiError(0, null, 'x'))
-      .mockResolvedValueOnce(menu)
+      .mockResolvedValueOnce({ categories: menu, earliestPickup: null })
     renderWithAuth(<MenuPage />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('kết nối')

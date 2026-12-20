@@ -24,12 +24,8 @@ repeat
   case (Bắt đầu một đơn CONFIRMED)
     |Hệ thống|
     if (Đơn đang ở CONFIRMED?) then (có)
-      if (Đơn đặt trước còn quá sớm? (BR-39)) then (có)
-        :E5: giữ nguyên đơn, báo mốc được bắt đầu;
-      else (không)
-        :Chuyển PREPARING, ghi thời điểm và người thực hiện,
-        đơn sang nhóm "Đang làm" (bước 5);
-      endif
+      :Chuyển PREPARING, ghi thời điểm và người thực hiện,
+      đơn sang nhóm "Đang làm" (bước 5);
     else (không)
       :E1: không đổi đơn, báo trạng thái hiện tại,
       làm mới hàng chờ;
@@ -44,6 +40,10 @@ repeat
       :E1: không đổi đơn, báo trạng thái hiện tại,
       làm mới hàng chờ;
     endif
+  case (Báo giờ xong mới)
+    |Hệ thống|
+    :Kiểm tra đơn đang chờ hoặc đang làm và giờ dự kiến,
+    cập nhật giờ xong cho khách và quầy;
   case (Tải lại)
   endswitch
   |Nhân viên bếp|

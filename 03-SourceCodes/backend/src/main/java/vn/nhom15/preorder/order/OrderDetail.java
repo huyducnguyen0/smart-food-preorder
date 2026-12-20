@@ -37,6 +37,7 @@ public record OrderDetail(
         OffsetDateTime confirmedAt,
         List<OrderLineView> lines,
         String cancelReason,
+        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime estimatedReadyAt,
         @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime cancelDeadline,
         OffsetDateTime confirmExpiresAt) {
 
@@ -61,6 +62,7 @@ public record OrderDetail(
                 confirmedInZone,
                 lines,
                 cancelReason,
+                estimatedReadyAt,
                 slotStart.minusMinutes(prepWindowMinutes),
                 expiresAt);
     }

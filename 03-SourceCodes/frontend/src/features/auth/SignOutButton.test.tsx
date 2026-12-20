@@ -4,7 +4,7 @@ import { Route } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { CurrentUser } from '../../api/auth'
 import { fetchKitchenQueue } from '../../api/kitchen'
-import { fetchMenu } from '../../api/menu'
+import { fetchMenuWithPickup } from '../../api/menu'
 import { App } from '../../app/App'
 import { AppShell } from '../../components/AppShell'
 import { renderWithAuth } from '../../test/renderWithAuth'
@@ -49,7 +49,7 @@ describe('SignOutButton (UC-02 bước 7–8)', () => {
       dueSoon: [],
       upcoming: [],
     })
-    vi.mocked(fetchMenu).mockResolvedValue([])
+    vi.mocked(fetchMenuWithPickup).mockResolvedValue({ categories: [], earliestPickup: null })
     renderWithAuth(<App />, { path: '/kitchen', auth: { user: kitchen } })
 
     await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))

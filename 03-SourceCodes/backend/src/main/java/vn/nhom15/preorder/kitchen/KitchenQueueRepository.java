@@ -18,7 +18,7 @@ import vn.nhom15.preorder.order.OrderStatus;
 public class KitchenQueueRepository {
 
     /** Đơn kèm trạng thái, để {@link KitchenService} chia nhóm. */
-    record ActiveOrder(OrderStatus status, KitchenOrder order) {}
+    record ActiveOrder(OrderStatus status, boolean instant, KitchenOrder order) {}
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -50,7 +50,8 @@ public class KitchenQueueRepository {
 
         return jdbcTemplate.query(
                 """
-                        SELECT o.id, o.pickup_code, s.start_time, o.source, o.status, o.confirmed_at
+                        SELECT o.id, o.pickup_code, s.start_time, o.source, o.status, o.confirmed_at,
+                               o.estimated_ready_at, o.kitchen_confirmed_at
                         FROM orders o JOIN time_slots s ON s.id = o.time_slot_id
                         WHERE s.slot_date = ? AND o.status IN ('PENDING_CONFIRMATION', 'CONFIRMED', 'PREPARING')
                         ORDER BY s.start_time, o.confirmed_at, o.id
@@ -60,6 +61,7 @@ public class KitchenQueueRepository {
                     LocalDateTime start = LocalDateTime.of(day, rs.getObject("start_time", LocalTime.class));
                     return new ActiveOrder(
                             OrderStatus.valueOf(rs.getString("status")),
+                            rs.getObject("kitchen_confirmed_at") != null,
                             new KitchenOrder(
                                     id,
                                     rs.getString("pickup_code"),
@@ -69,7 +71,7 @@ public class KitchenQueueRepository {
                                     rs.getObject("confirmed_at", OffsetDateTime.class),
                                     false,
                                     start.minusMinutes(prepWindowMinutes),
-                                    null,
+                                    rs.getObject("estimated_ready_at", LocalDateTime.class),
                                     null,
                                     List.copyOf(linesByOrder.getOrDefault(id, List.of()))));
                 },

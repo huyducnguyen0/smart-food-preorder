@@ -20,13 +20,13 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
         return post("/api/counter/walk-in/estimate", session, "{\"lines\":[" + String.join(",", lines) + "]}");
     }
 
-    private static String walkInJson(String requestId, String slotStart, String method, String... lines) {
-        return "{\"requestId\":\"" + requestId + "\",\"slotStart\":\"" + slotStart + "\",\"paymentMethod\":\"" + method
-                + "\",\"lines\":[" + String.join(",", lines) + "]}";
+    private static String walkInJson(String requestId, String slotStart, String... lines) {
+        return "{\"requestId\":\"" + requestId + "\",\"slotStart\":\"" + slotStart + "\",\"lines\":["
+                + String.join(",", lines) + "]}";
     }
 
     private Res walkIn(MockHttpSession session, String hhmm, String... lines) throws Exception {
-        return post("/api/counter/walk-in", session, walkInJson(newRequestId(), slot(hhmm), "CASH", lines));
+        return post("/api/counter/walk-in", session, walkInJson(newRequestId(), slot(hhmm), lines));
     }
 
     private void fillAllSlotsFrom(String fromHhmm, int held) {
@@ -90,20 +90,21 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
     }
 
     @Test
-    @DisplayName("TC-WALK-04 Xác nhận: đơn walk-in đã thanh toán, không có khách, ghi nhân viên tạo, giữ quota")
+    @DisplayName("TC-WALK-04 Xác nhận: giữ suất trước rồi thu tiền, không có khách, ghi nhân viên tạo, giữ quota")
     void walk04() throws Exception {
         MockHttpSession counter = login("quay1@example.com");
 
-        Res result = post(
-                "/api/counter/walk-in",
-                counter,
-                walkInJson(newRequestId(), slot("11:00"), "BANK_TRANSFER", line("Burger bò", 2)));
+        Res result =
+                post("/api/counter/walk-in", counter, walkInJson(newRequestId(), slot("11:00"), line("Burger bò", 2)));
 
         assertThat(result.status()).isEqualTo(201);
         long id = ((Number) result.json("$.id")).longValue();
         assertThat((String) result.at("$.status")).isEqualTo("CONFIRMED");
-        assertThat((String) result.at("$.paymentStatus")).isEqualTo("PAID");
-        assertThat((String) result.at("$.paymentMethod")).isEqualTo("BANK_TRANSFER");
+        assertThat((String) result.at("$.paymentStatus")).isEqualTo("UNPAID");
+        assertThat(result.<String>at("$.paymentMethod")).isNull();
+        Res paid = post("/api/counter/orders/" + id + "/payment", counter, "{\"method\":\"BANK_TRANSFER\"}");
+        assertThat(paid.status()).isEqualTo(200);
+        assertThat((String) paid.at("$.paymentMethod")).isEqualTo("BANK_TRANSFER");
         assertThat((String) result.at("$.pickupCode")).hasSize(6);
         assertThat(jdbc.queryForObject("SELECT source FROM orders WHERE id = ?", String.class, id))
                 .isEqualTo("WALK_IN");
@@ -130,7 +131,7 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
     @DisplayName("TC-WALK-05 Gửi lại cùng mã yêu cầu (liên tiếp và đồng thời): đúng một đơn, giữ quota một lần")
     void walk05() throws Exception {
         MockHttpSession counter = login("quay1@example.com");
-        String body = walkInJson(newRequestId(), slot("11:00"), "CASH", line("Burger bò", 1));
+        String body = walkInJson(newRequestId(), slot("11:00"), line("Burger bò", 1));
         Res first = post("/api/counter/walk-in", counter, body);
         List<Callable<Res>> tasks = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
@@ -173,8 +174,7 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
 
         for (String start : List.of(
                 slot("11:00"), BlackBoxClockConfig.TODAY.plusDays(1) + "T12:00", slot("11:20"), slot("21:00"))) {
-            Res result = post(
-                    "/api/counter/walk-in", counter, walkInJson(newRequestId(), start, "CASH", line("Burger bò", 1)));
+            Res result = post("/api/counter/walk-in", counter, walkInJson(newRequestId(), start, line("Burger bò", 1)));
             assertThat(result.status()).as(start).isEqualTo(409);
             assertThat((String) result.at("$.code")).isEqualTo("SLOT_NOT_BOOKABLE");
         }
@@ -184,11 +184,16 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
     }
 
     @Test
-    @DisplayName("TC-WALK-08 Món đổi giá hoặc hết hàng; thiếu phương thức thanh toán; không có món: bị từ chối")
+    @DisplayName(
+            "TC-WALK-08 Món đổi giá hoặc hết hàng; giữ suất chưa cần phương thức thanh toán; không có món: bị từ chối")
     void walk08() throws Exception {
         MockHttpSession counter = login("quay1@example.com");
         Item burger = item("Burger bò");
 
+        String combined = walkInJson(newRequestId(), slot("11:00"), line("Burger bò", 1))
+                .replace("{\"requestId", "{\"paymentMethod\":\"CASH\",\"requestId");
+        assertThat(post("/api/counter/walk-in", counter, combined).status()).isEqualTo(400);
+        assertThat(orderCount()).isZero();
         Res changed = walkIn(counter, "11:00", line(burger.id(), 1, 1000));
         assertThat((String) changed.at("$.code")).isEqualTo("ITEMS_CHANGED");
         assertThat(post(
@@ -197,17 +202,17 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
                                 "{\"requestId\":\"" + newRequestId() + "\",\"slotStart\":\"" + slot("11:00")
                                         + "\",\"lines\":[" + line("Burger bò", 1) + "]}")
                         .status())
-                .isEqualTo(400);
-        assertThat(post("/api/counter/walk-in", counter, walkInJson(newRequestId(), slot("11:00"), "CASH"))
+                .isEqualTo(201);
+        assertThat(post("/api/counter/walk-in", counter, walkInJson(newRequestId(), slot("11:00")))
                         .status())
                 .isEqualTo(400);
-        assertThat(orderCount()).isZero();
+        assertThat(orderCount()).isEqualTo(1);
     }
 
     @Test
     @DisplayName("TC-WALK-09 Chỉ quầy và quản lý tạo walk-in; khách và bếp bị từ chối")
     void walk09() throws Exception {
-        String body = walkInJson(newRequestId(), slot("11:00"), "CASH", line("Burger bò", 1));
+        String body = walkInJson(newRequestId(), slot("11:00"), line("Burger bò", 1));
 
         assertThat(post("/api/counter/walk-in", login("khach1@example.com"), body)
                         .status())
@@ -222,7 +227,7 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
     }
 
     @Test
-    @DisplayName("TC-WALK-10 Vòng đời walk-in: tạo (đã trả), bếp làm, quầy bàn giao bằng mã")
+    @DisplayName("TC-WALK-10 Vòng đời walk-in: tạo, ghi nhận thanh toán riêng, bếp làm, quầy bàn giao bằng mã")
     void walk10() throws Exception {
         MockHttpSession counter = login("quay1@example.com");
         Res created = walkIn(counter, "11:00", line("Khoai tây chiên", 1));
@@ -231,6 +236,15 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
 
         post("/api/kitchen/orders/" + id + "/start", kitchen, null);
         post("/api/kitchen/orders/" + id + "/complete", kitchen, null);
+        assertThat(post(
+                                "/api/counter/orders/" + id + "/handover",
+                                counter,
+                                "{\"pickupCode\":\"" + created.<String>at("$.pickupCode") + "\"}")
+                        .status())
+                .isEqualTo(409);
+        assertThat(post("/api/counter/orders/" + id + "/payment", counter, "{\"method\":\"CASH\"}")
+                        .status())
+                .isEqualTo(200);
         Res handed = post(
                 "/api/counter/orders/" + id + "/handover",
                 counter,
@@ -285,6 +299,7 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-ALT-01 Khung chọn hết chỗ: đề xuất 3 khung gần nhất, cùng khoảng cách thì khung sau trước (BR-16)")
     void alt01() throws Exception {
+        jdbc.update("UPDATE store_settings SET pickup_limit_orders=1");
         setHeld("12:00", 20);
 
         Res result = order(login("khach1@example.com"), "12:00", line("Burger bò", 1));
@@ -298,6 +313,7 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-ALT-02 Khung lân cận cũng đầy: bỏ qua, lấy khung kế tiếp")
     void alt02() throws Exception {
+        jdbc.update("UPDATE store_settings SET pickup_limit_orders=1");
         setHeld("12:00", 20);
         setHeld("12:15", 18);
         setHeld("11:45", 16);
@@ -311,6 +327,7 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-ALT-03 Chỉ đề xuất khung còn đặt trước được (BR-15) và tối đa 3")
     void alt03() throws Exception {
+        jdbc.update("UPDATE store_settings SET pickup_limit_orders=1");
         at("11:00");
         setHeld("11:30", 20);
 
@@ -324,6 +341,7 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-ALT-04 Không còn khung nào đủ chỗ: danh sách đề xuất rỗng")
     void alt04() throws Exception {
+        jdbc.update("UPDATE store_settings SET pickup_limit_orders=1");
         fillAllSlotsFrom("11:30", 20);
 
         Res result = order(login("khach1@example.com"), "12:00", line("Burger bò", 1));
@@ -335,6 +353,7 @@ class Sprint2WalkInBlackBoxTest extends BlackBoxBase {
     @Test
     @DisplayName("TC-ALT-05 Chọn khung được đề xuất: đặt được, quota kiểm tra lại qua PB-05")
     void alt05() throws Exception {
+        jdbc.update("UPDATE store_settings SET pickup_limit_orders=1");
         setHeld("12:00", 20);
         MockHttpSession customer = login("khach1@example.com");
         String suggested = order(customer, "12:00", line("Burger bò", 1))
