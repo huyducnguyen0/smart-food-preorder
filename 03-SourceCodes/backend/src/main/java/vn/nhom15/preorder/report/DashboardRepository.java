@@ -14,7 +14,8 @@ import org.springframework.stereotype.Repository;
 public class DashboardRepository {
 
     /** Một đơn đang xử lý (xác nhận, đang chuẩn bị, sẵn sàng) của ngày. */
-    public record ActiveOrder(long id, String pickupCode, LocalDateTime slotStart, String status, String source) {}
+    public record ActiveOrder(
+            long id, String pickupCode, LocalDateTime slotStart, String status, String source, boolean instant) {}
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -25,7 +26,7 @@ public class DashboardRepository {
     List<ActiveOrder> findActiveOrders(LocalDate day) {
         return jdbcTemplate.query(
                 """
-                        SELECT o.id, o.pickup_code, s.start_time, o.status, o.source
+                        SELECT o.id, o.pickup_code, s.start_time, o.status, o.source, o.kitchen_confirmed_at
                         FROM orders o JOIN time_slots s ON s.id = o.time_slot_id
                         WHERE s.slot_date = ? AND o.status IN ('CONFIRMED', 'PREPARING', 'READY')
                         ORDER BY s.start_time, o.confirmed_at, o.id
@@ -35,7 +36,8 @@ public class DashboardRepository {
                         rs.getString("pickup_code"),
                         LocalDateTime.of(day, rs.getObject("start_time", LocalTime.class)),
                         rs.getString("status"),
-                        rs.getString("source")),
+                        rs.getString("source"),
+                        rs.getObject("kitchen_confirmed_at") != null),
                 day);
     }
 

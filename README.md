@@ -7,9 +7,13 @@ Hệ thống đặt món trước và điều phối nhận món theo năng lự
 
 Khi mở chat mới trong dự án, có thể yêu cầu: “Tiếp tục theo AGENTS.md, đọc trạng thái trong README và hướng dẫn tao làm bước tiếp theo.”
 
-## Luồng nhận món sau phản hồi dùng thử
+## Đặt món trên SnapBite
+
+Khách có thể **chọn giờ nhận** để được xác nhận ngay khi còn chỗ hoặc **đặt lấy luôn** để hệ thống tìm khung sớm nhất và chờ bếp xác nhận trong 60 giây. Nếu bếp từ chối hoặc hết hạn, hệ thống trả lại chỗ và khách có thể chọn giờ khác. Mục “Tôi” hiển thị tài khoản và cho phép xác nhận đăng xuất. Xem [quy tắc trạng thái đơn](01-ManagedArea/02-Requirements/SRS/SRS.md#b5-trạng-thái-đơn) và [PR #33](https://github.com/huyducnguyen0/smart-food-preorder/pull/33).
 
 Khách đặt trước chọn khoảng nên tới quầy. Bếp lên lịch để xong từ đầu khung, có thể bắt đầu sớm và báo giờ xong mới khi trễ. Quản lý đặt giờ ca bếp và giờ quầy riêng theo ngày. Khách mua trực tiếp được giữ suất trước khi quầy thu tiền. Quy tắc hiện hành nằm ở [SRS](01-ManagedArea/02-Requirements/SRS/SRS.md).
+
+Khách và quản lý đổi mật khẩu trong mục “Tôi”. Nhân viên bếp và quầy bấm tên ở đầu trang để vào tài khoản.
 
 ## Bản demo v1.0.0
 
@@ -60,6 +64,7 @@ Các dòng dưới ghi trạng thái tại thời điểm từng mốc.
 - Chuẩn bị phát hành ngày 2026-10-28, nhánh `release/v1-prep` (dựa trên nhánh Sprint 3): Dockerfile cho backend và frontend (nginx), `compose.yaml` thêm profile `app` chạy toàn hệ thống bằng một lệnh (`docker compose --profile app up -d --build --wait`, mở http://localhost:8000). Đã chạy thật: vòng đời đơn 14 bước qua nginx đúng, dữ liệu giữ sau khởi động lại ([Test Results](01-ManagedArea/04-Testing/Test-Results/README.md)). Rà soát database cùng ngày: Database Design cập nhật khớp schema thật (V10); sửa chế độ triển khai không có dữ liệu mẫu (cấu hình cửa hàng ở V10, quản lý đầu tiên từ biến môi trường `INITIAL_MANAGER_*`); thêm `scripts/demo-data.sh`. Theo quyết định của người dùng: nhóm "Món khác" luôn có (V11); walk-in chỉ tính trễ từ giờ kết thúc khung (BR-26 sửa đổi). **Chưa phát hành**: theo Bước 17, Release cần increment được chấp nhận (Review Sprint 1–3 còn là nháp). Chờ người dùng duyệt PR.
 - Review lại luồng sản phẩm ngày 2026-10-31 theo yêu cầu người dùng, nhánh `fix/review-findings`: tìm và sửa 4 lỗi (đơn tồn từ ngày trước chặn khách, khách tự hủy đơn đã trả tiền, khóa tài khoản không có tác dụng với phiên đang mở, đổi giờ cùng lúc đặt đơn lọt đơn ngoài giờ). Điểm thứ năm (bếp bắt đầu sớm làm khách mất quyền hủy) người dùng quyết định giữ việc làm trước vì giờ đông cần bếp làm sẵn; thay vào đó trang đơn ghi rõ hạn và điều kiện tự hủy. Phân tích làm trước và mô phỏng lịch bếp lưu ở [02-FreeZone](02-FreeZone/2026-10-31_lich-bep/README.md), đưa vào Sprint 4. Sửa BR-23, BR-32, BR-37 theo quyết định của người dùng; cập nhật Architecture, Class Design, Database, UI Prototype, Analysis Model, Risk Register, WBS cho khớp code. Backend 444, frontend 149 test pass ([Test Results](01-ManagedArea/04-Testing/Test-Results/README.md)).
 - Sprint 4 thực hiện ngày 2026-10-31, nhánh `feature/sprint-4` (dựa trên nhánh sửa sau review): [Sprint 4 Backlog](01-ManagedArea/01-ProjectManagement/SPRINT_4_BACKLOG.md). PB-22 **lịch bếp**: đơn nhận theo công suất bếp mỗi 15 phút, bếp làm trước tối đa 45 phút trước giờ nhận, đơn đặt trước dùng tối đa 70% công suất (phần còn lại cho walk-in), quầy tối đa 8 đơn mỗi khung; quản lý đổi được cả bốn (migration V12). Backend 442, frontend 150 test pass; 8 ca TC-PLAN Passed. Review và Retro là nháp. Chờ người dùng duyệt PR.
+- [PR #34](https://github.com/huyducnguyen0/smart-food-preorder/pull/34) bổ sung hộp thoại xác nhận đăng xuất cho cả bốn vai trò (PB-01, UC-02). Khách và quản lý vào mục “Tôi”. Bếp và quầy dùng nút ở đầu trang. Chọn “Ở lại”, nhấn Esc hoặc bấm nền để hủy.
 - Tích hợp v1.0.0 dùng một PR squash vào `main` từ đầu chuỗi Sprint 4 đã sửa. Các PR #22, #23 và #25–#29 giữ lịch sử thay đổi theo từng phần. Sau v1.0.0, dự án chuyển sang bảo trì và xử lý phản hồi theo Bước 19.
 
 ## Cấu trúc

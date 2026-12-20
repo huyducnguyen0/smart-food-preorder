@@ -43,6 +43,7 @@ Trạng thái: Đặc tả cho Sprint 1, lập ở T-05 ngày 2026-10-10; ngư�
 **Luồng thay thế**
 - **A1 — Gửi lại cùng yêu cầu** (bước 8d): khách bấm "Xác nhận đặt" nhiều lần, hoặc gửi lại sau khi mất kết nối không nhận được kết quả, kể cả nhiều lần gửi tới cùng lúc. Mỗi lần xác nhận đặt mang một **mã yêu cầu** riêng tạo khi khách vào bước 7; các lần gửi lại dùng cùng mã. Nếu mã đã có đơn: không tạo đơn mới, không giữ thêm quota, trả lại kết quả của đơn đã tạo → bước 11 (BR-17, NFR-02).
 - **A2 — Giỏ trống** (bước 4–5): không có món nào; thao tác "Chọn giờ nhận" không khả dụng. Khách quay lại menu.
+- **A3 — Đặt lấy luôn**. Khách chọn “Đặt lấy luôn” từ thực đơn hoặc giỏ hàng. Hệ thống kiểm tra món, giá, giới hạn đơn mở và mã yêu cầu, tự chọn khung sớm nhất còn đủ chỗ rồi giữ quota. Đơn mới có trạng thái `PENDING_CONFIRMATION`, thanh toán `UNPAID`. Khách theo dõi ở UC-05 và bếp phản hồi ở UC-12. Khi khách đổi sang chọn giờ hoặc màn hình đếm ngược hết 60 giây, ứng dụng kiểm tra trạng thái trước khi khôi phục giỏ. Nếu bếp đã xác nhận thì giữ nguyên đơn.
 
 **Luồng lỗi**
 - **E1 — Món không còn bán khi thêm vào giỏ** (bước 1–2): trang menu đã cũ, món vừa chuyển tạm hết hoặc ngừng bán. Hệ thống không thêm món, báo món không còn bán, làm mới menu (BR-04).

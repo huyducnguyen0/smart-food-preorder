@@ -34,7 +34,7 @@ Nhân viên quầy và quản lý trong Sprint 1 chỉ dùng được Menu (UC-0
 ## 2. Bố cục và các quyết định giao diện
 **Bố cục chung (v2)**: màn của khách là một cột kiểu ứng dụng điện thoại, rộng tối đa 520 px, nằm giữa màn hình khi mở trên máy tính. Khách đặt từ thiết bị cá nhân (SRS B.1), nên thiết kế cho điện thoại trước.
 - Thanh trên: tên cửa hàng và "Đặt trước · Tự đến lấy", biểu tượng giỏ có số món. Trang con có nút quay lại.
-- Thanh tab ở đáy: Thực đơn, Đơn của tôi, Đăng xuất (khách vãng lai: Thực đơn, Đăng nhập).
+- Thanh tab ở đáy: Thực đơn, Đơn của tôi, Tôi (trang hồ sơ có nút Đăng xuất kèm hộp thoại xác nhận; nhân viên quầy, bếp có nút Đăng xuất ở đầu trang, cũng xác nhận; khách vãng lai: Thực đơn, Đăng nhập).
 - Thanh giỏ màu tối dính đáy trang thực đơn khi giỏ có món: số món, tổng tiền, nút "Xem giỏ".
 - Nút hành động chính của Giỏ và Chọn giờ nhận dính ở đáy màn, luôn bấm được mà không phải cuộn.
 - Hàng chờ bếp rộng tối đa 1240 px, ba cột cạnh nhau, chữ món và mã lớn để đọc từ xa: bếp thường dùng màn hình lớn hoặc máy tính bảng đặt cố định. Màn hẹp thì ba cột xếp chồng.

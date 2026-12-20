@@ -12,7 +12,7 @@ Trạng thái: Đặc tả ngắn lập ở Sprint 3 ngày 2026-10-28 theo chế
 ## Main Flow
 1. Quản lý: mở tab "Theo dõi" (`/admin`). Trang tự làm mới mỗi 30 giây.
 2. Hệ thống: hiện điểm dự kiến làm trên công suất của khoảng làm và số đơn trong khung nhận. Màn hình liệt kê các khoảng có công việc xếp lịch hoặc có đơn nhận.
-3. Hệ thống: **đơn đang xử lý** (`CONFIRMED`, `PREPARING`, `READY`) với nguồn và trạng thái; đơn `CONFIRMED`/`PREPARING` đã qua giờ bắt đầu khung (walk-in: giờ kết thúc khung) gắn nhãn **Trễ** (BR-26, chỉ hiển thị, không chặn; cùng quy tắc với hàng chờ bếp).
+3. Hệ thống: **đơn đang xử lý** (`CONFIRMED`, `PREPARING`, `READY`) với nguồn và trạng thái; đơn `CONFIRMED`/`PREPARING` đến mốc tính trễ (đầu khung với đơn hẹn giờ, cuối khung với đơn lấy ngay và đơn tại quầy) gắn nhãn **Trễ** (BR-26, chỉ hiển thị, không chặn; cùng quy tắc với hàng chờ bếp).
 4. Hệ thống: **thống kê ngày** gồm số đơn pre-order, walk-in, đã nhận, đang trễ, đã hủy và không đến nhận. **Tải bếp còn lại** bằng tổng điểm còn được xếp lịch chia cho công suất bếp từ hiện tại đến lúc đóng cửa, làm tròn phần trăm. API vẫn cung cấp tổng điểm đã giữ theo khung nhận.
 5. Hệ thống: có đơn chưa kết thúc của ngày đã qua thì nhắc "Có N đơn tồn từ ngày trước", dẫn tới màn Quầy (2026-10-31).
 6. Hệ thống: ghi rõ quota là mức tải cửa hàng tự đặt, **không phải năng lực bếp đo được** (NT9).

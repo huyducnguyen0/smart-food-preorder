@@ -67,6 +67,7 @@ Kỹ thuật chọn test: phân vùng tương đương (hợp lệ, không hợp
 | TC-AUTH-18 | Bảo mật CSRF | | Gửi đăng nhập, đặt đơn, đăng xuất **không kèm** header chống CSRF | Bị từ chối, không đổi dữ liệu | API | Passed |
 | TC-AUTH-19 | AC4, BR-32 | Cài mới (dữ liệu mẫu) | Đăng nhập QL | Có sẵn tài khoản quản lý, đăng nhập thành công | API | Passed |
 | TC-AUTH-20 | NFR-06 | Có tài khoản mẫu | Đọc bảng tài khoản trong database | Cột mật khẩu chỉ là chuỗi băm (bắt đầu `$2`), không có mật khẩu gốc | Truy vấn DB | Passed |
+| TC-AUTH-21 | AC3, bước 7, E6 | Đăng nhập lần lượt với vai trò khách, bếp, quầy và quản lý | Bấm Đăng xuất, thử hủy bằng “Ở lại”, Esc và bấm nền rồi mở lại và xác nhận | Hủy giữ nguyên phiên và trả tiêu điểm về nút Đăng xuất. Xác nhận gửi đúng một yêu cầu đăng xuất và về thực đơn | UI | Kiểm tra tự động ngày 2026-12-15 bằng Vitest và Chromium với API giả lập. Chưa kiểm tra với backend thật |
 
 ## 4. UC-03 Xem menu (PB-02)
 | ID | Kiểm chứng | Điều kiện trước | Bước và dữ liệu | Kết quả mong đợi | Cách | Kết quả |

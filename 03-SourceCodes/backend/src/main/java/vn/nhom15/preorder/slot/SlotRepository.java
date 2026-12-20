@@ -110,14 +110,20 @@ public class SlotRepository {
     public List<KitchenPlanService.OpenOrder> findOrdersToCook(LocalDate date, java.time.ZoneId zone) {
         return jdbcTemplate.query(
                 """
-                        SELECT o.id, o.source, o.status, o.workload_points, s.start_time, o.confirmed_at
+                        SELECT o.id, o.source, o.status, o.workload_points, s.start_time, o.confirmed_at,
+                               o.kitchen_confirmed_at
                         FROM orders o JOIN time_slots s ON s.id = o.time_slot_id
-                        WHERE s.slot_date = ? AND o.status IN ('CONFIRMED', 'PREPARING') AND o.workload_points > 0
+                        WHERE s.slot_date = ?
+                          AND o.status IN ('PENDING_CONFIRMATION', 'CONFIRMED', 'PREPARING')
+                          AND o.workload_points > 0
                         ORDER BY o.id
                         """,
                 (rs, rowNum) -> new KitchenPlanService.OpenOrder(
                         rs.getLong("id"),
-                        "WALK_IN".equals(rs.getString("source")),
+                        // Đơn lấy ngay dùng cùng hạn cuối khung với walk-in cả trước và sau khi bếp nhận.
+                        "WALK_IN".equals(rs.getString("source"))
+                                || "PENDING_CONFIRMATION".equals(rs.getString("status"))
+                                || rs.getObject("kitchen_confirmed_at") != null,
                         "PREPARING".equals(rs.getString("status")),
                         rs.getInt("workload_points"),
                         date.atTime(rs.getObject("start_time", LocalTime.class)),

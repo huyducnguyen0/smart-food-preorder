@@ -84,6 +84,7 @@ public class DashboardService {
                         LateRule.isLate(
                                 OrderStatus.valueOf(order.status()),
                                 OrderSource.valueOf(order.source()),
+                                order.instant(),
                                 order.slotStart(),
                                 order.slotStart().plusMinutes(properties.slotMinutes()),
                                 now)))

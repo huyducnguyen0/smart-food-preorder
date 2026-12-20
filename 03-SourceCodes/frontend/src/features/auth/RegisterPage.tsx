@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
 import { messageOf } from '../../api/errorMessages'
 import { Alert } from '../../components/Alert'
+import { Icon } from '../../components/Icon'
+import { AuthPopupLayout } from './AuthPopupLayout'
 import { homePathOf } from './homePath'
 import { useAuth } from './useAuth'
 
@@ -22,8 +24,8 @@ function fieldErrorsOf(error: unknown): FieldErrors {
 }
 
 /**
- * UC-01 Đăng ký tài khoản khách bằng email hoặc số điện thoại (BR-31). Đăng ký xong thì đã đăng nhập, về thực đơn để
- * đặt món ngay.
+ * UC-01 Đăng ký tài khoản khách dạng pop-up 2 cột đồng bộ với màn đăng nhập (BR-31). Đăng ký xong thì đã đăng nhập, về
+ * thực đơn để đặt món ngay.
  */
 export function RegisterPage() {
   const auth = useAuth()
@@ -32,6 +34,10 @@ export function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  const handleClose = useCallback(() => {
+    navigate('/', { replace: true })
+  }, [navigate])
 
   if (auth.status === 'authenticated') {
     return <Navigate to={homePathOf(auth.user.role)} replace />
@@ -64,53 +70,78 @@ export function RegisterPage() {
   }
 
   return (
-    <form className="content login-form" onSubmit={handleSubmit} noValidate>
-      <h1 className="login-title">Tạo tài khoản</h1>
-      <p className="muted">Đăng ký để đặt món trước và theo dõi đơn.</p>
-      {formError && <Alert kind="danger">{formError}</Alert>}
+    <AuthPopupLayout
+      mode="register"
+      titleId="register-popup-title"
+      disabled={submitting}
+      onClose={handleClose}
+    >
+      <form className="auth-popup-form" onSubmit={handleSubmit} noValidate>
+        <h1 id="register-popup-title" className="login-popup-title">
+          Tạo tài khoản
+        </h1>
+        <p className="login-popup-sub">
+          Đã có tài khoản? <Link to="/login">Đăng nhập tại đây.</Link>
+        </p>
 
-      <label className="field">
-        <span>Email hoặc số điện thoại</span>
-        <input
-          value={fields.loginId}
-          onChange={(e) => set('loginId', e.target.value)}
-          autoComplete="username"
-          aria-invalid={fieldErrors.loginId ? true : undefined}
-        />
-        {fieldErrors.loginId && <small className="field-error">{fieldErrors.loginId}</small>}
-      </label>
+        {formError && <Alert kind="danger">{formError}</Alert>}
 
-      <label className="field">
-        <span>Tên hiển thị</span>
-        <input
-          value={fields.displayName}
-          onChange={(e) => set('displayName', e.target.value)}
-          autoComplete="name"
-          aria-invalid={fieldErrors.displayName ? true : undefined}
-        />
-        {fieldErrors.displayName && (
-          <small className="field-error">{fieldErrors.displayName}</small>
-        )}
-      </label>
+        <div className="login-popup-field">
+          <div className={`login-pill-input${fieldErrors.loginId ? ' has-error' : ''}`}>
+            <Icon name="mail" />
+            <input
+              value={fields.loginId}
+              onChange={(e) => set('loginId', e.target.value)}
+              placeholder="Email hoặc số điện thoại"
+              aria-label="Email hoặc số điện thoại"
+              autoComplete="username"
+              aria-invalid={fieldErrors.loginId ? true : undefined}
+            />
+          </div>
+          {fieldErrors.loginId && <small className="field-error">{fieldErrors.loginId}</small>}
+        </div>
 
-      <label className="field">
-        <span>Mật khẩu</span>
-        <input
-          type="password"
-          value={fields.password}
-          onChange={(e) => set('password', e.target.value)}
-          autoComplete="new-password"
-          aria-invalid={fieldErrors.password ? true : undefined}
-        />
-        {fieldErrors.password && <small className="field-error">{fieldErrors.password}</small>}
-      </label>
+        <div className="login-popup-field">
+          <div className={`login-pill-input${fieldErrors.displayName ? ' has-error' : ''}`}>
+            <Icon name="user" />
+            <input
+              value={fields.displayName}
+              onChange={(e) => set('displayName', e.target.value)}
+              placeholder="Tên hiển thị"
+              aria-label="Tên hiển thị"
+              autoComplete="name"
+              aria-invalid={fieldErrors.displayName ? true : undefined}
+            />
+          </div>
+          {fieldErrors.displayName && (
+            <small className="field-error">{fieldErrors.displayName}</small>
+          )}
+        </div>
 
-      <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-        {submitting ? 'Đang tạo tài khoản...' : 'Đăng ký'}
-      </button>
-      <p className="muted center">
-        Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
-      </p>
-    </form>
+        <div className="login-popup-field">
+          <div className={`login-pill-input${fieldErrors.password ? ' has-error' : ''}`}>
+            <Icon name="key" />
+            <input
+              type="password"
+              value={fields.password}
+              onChange={(e) => set('password', e.target.value)}
+              placeholder="Mật khẩu (tối thiểu 8 ký tự)"
+              aria-label="Mật khẩu"
+              autoComplete="new-password"
+              aria-invalid={fieldErrors.password ? true : undefined}
+            />
+          </div>
+          {fieldErrors.password && <small className="field-error">{fieldErrors.password}</small>}
+        </div>
+
+        <button
+          type="submit"
+          className="btn btn-primary btn-block login-popup-submit"
+          disabled={submitting}
+        >
+          {submitting ? 'Đang tạo tài khoản...' : 'Đăng ký'}
+        </button>
+      </form>
+    </AuthPopupLayout>
   )
 }
