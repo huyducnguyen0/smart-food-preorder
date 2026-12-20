@@ -92,14 +92,11 @@ public class AccountRepository {
 
     /** Tìm tài khoản theo mã. */
     public Optional<Account> findById(long id) {
-        return jdbcTemplate
-                .query("""
+        return jdbcTemplate.query("""
                         SELECT id, login_id, password_hash, display_name, role, locked
                         FROM user_accounts
                         WHERE id = ?
-                        """, MAPPER, id)
-                .stream()
-                .findFirst();
+                        """, MAPPER, id).stream().findFirst();
     }
 
     /** Thay bản băm mật khẩu của một tài khoản. */

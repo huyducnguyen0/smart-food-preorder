@@ -75,10 +75,8 @@ class ChangePasswordFlowTest {
         change(session, SEED_PASSWORD, NEW_PASSWORD).andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/auth/me").session(session)).andExpect(status().isOk());
-        assertThat(login("0901234567", SEED_PASSWORD).getResponse().getStatus())
-                .isEqualTo(401);
-        assertThat(login("0901234567", NEW_PASSWORD).getResponse().getStatus())
-                .isEqualTo(200);
+        assertThat(login("0901234567", SEED_PASSWORD).getResponse().getStatus()).isEqualTo(401);
+        assertThat(login("0901234567", NEW_PASSWORD).getResponse().getStatus()).isEqualTo(200);
     }
 
     @Test

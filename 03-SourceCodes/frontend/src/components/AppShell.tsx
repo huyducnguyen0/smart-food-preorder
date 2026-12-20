@@ -28,6 +28,8 @@ export function AppShell() {
   const { count } = useCart()
 
   if (user?.role === 'KITCHEN' || user?.role === 'COUNTER') {
+    const staffLabel = user.displayName?.trim() || 'Nhân viên'
+
     return (
       <div className="app wide">
         <header className="k-top">
@@ -37,9 +39,9 @@ export function AppShell() {
             <Link
               className="muted-light"
               to="/account"
-              aria-label={`Tài khoản của tôi, ${user.displayName}`}
+              aria-label={`Tài khoản của tôi, ${staffLabel}`}
             >
-              {user.displayName}
+              {staffLabel}
             </Link>
             <SignOutButton className="btn btn-dark" />
           </div>
@@ -51,64 +53,70 @@ export function AppShell() {
     )
   }
 
+  const cartBadgeText = count > 99 ? '99+' : String(count)
+
   return (
     <div className="app">
       <header className="topbar">
-        <Brand />
-        {!user && (
-          <Link className="link-btn" to="/login">
-            Đăng nhập
-          </Link>
-        )}
-        {user?.role === 'CUSTOMER' && (
-          <Link className="cart-link" to="/cart" aria-label={`Giỏ hàng, ${count} phần`}>
-            <Icon name="bag" />
-            {count > 0 && <span className="badge">{count}</span>}
-          </Link>
-        )}
+        <div className="topbar-inner">
+          <Brand />
+          <nav className="tabbar" aria-label="Điều hướng chính">
+            <NavLink to="/" end>
+              <Icon name="menu" />
+              Thực đơn
+            </NavLink>
+            {user?.role === 'MANAGER' && (
+              <>
+                <NavLink to="/admin" end>
+                  <Icon name="alert" />
+                  Theo dõi
+                </NavLink>
+                <NavLink to="/counter">
+                  <Icon name="receipt" />
+                  Quầy
+                </NavLink>
+                <NavLink to="/admin/manage">
+                  <Icon name="check" />
+                  Quản lý
+                </NavLink>
+              </>
+            )}
+            {user?.role === 'CUSTOMER' && (
+              <NavLink to="/orders">
+                <Icon name="receipt" />
+                Đơn của tôi
+              </NavLink>
+            )}
+            {user ? (
+              <NavLink to="/account">
+                <Icon name="user" />
+                Tôi
+              </NavLink>
+            ) : (
+              <NavLink className="nav-login" to="/login">
+                <Icon name="user" />
+                Đăng nhập
+              </NavLink>
+            )}
+          </nav>
+          <div className="topbar-actions">
+            {!user && (
+              <Link className="link-btn topbar-login" to="/login">
+                Đăng nhập
+              </Link>
+            )}
+            {user?.role === 'CUSTOMER' && (
+              <Link className="cart-link" to="/cart" aria-label={`Giỏ hàng, ${count} phần`}>
+                <Icon name="bag" />
+                {count > 0 && <span className="badge">{cartBadgeText}</span>}
+              </Link>
+            )}
+          </div>
+        </div>
       </header>
-      <main>
+      <main className="app-main">
         <Outlet />
       </main>
-      <nav className="tabbar" aria-label="Điều hướng chính">
-        <NavLink to="/" end>
-          <Icon name="menu" />
-          Thực đơn
-        </NavLink>
-        {user?.role === 'MANAGER' && (
-          <>
-            <NavLink to="/admin" end>
-              <Icon name="alert" />
-              Theo dõi
-            </NavLink>
-            <NavLink to="/counter">
-              <Icon name="receipt" />
-              Quầy
-            </NavLink>
-            <NavLink to="/admin/manage">
-              <Icon name="check" />
-              Quản lý
-            </NavLink>
-          </>
-        )}
-        {user?.role === 'CUSTOMER' && (
-          <NavLink to="/orders">
-            <Icon name="receipt" />
-            Đơn của tôi
-          </NavLink>
-        )}
-        {user ? (
-          <NavLink to="/account">
-            <Icon name="user" />
-            Tôi
-          </NavLink>
-        ) : (
-          <NavLink to="/login">
-            <Icon name="user" />
-            Đăng nhập
-          </NavLink>
-        )}
-      </nav>
     </div>
   )
 }

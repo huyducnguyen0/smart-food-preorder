@@ -1,5 +1,5 @@
 # Software Requirements Specification
-Trạng thái: Bản nháp ngày 2026-10-08. Các quy tắc nghiệp vụ ở mục B.3–B.5 đã được người dùng chọn hoặc chấp nhận trong trao đổi cùng ngày. Ngưỡng NFR ở mục D là nháp, chốt khi chọn môi trường kiểm thử. Bổ sung BR-34 ngày 2026-10-10 khi lập Use Case Model và BR-35–BR-38 cùng ngày khi đặc tả Use Case Sprint 1 ([Use Cases](../Use-Cases/README.md)). Use Case Specification mới có cho phạm vi Sprint 1; các mục sẽ được làm rõ thêm theo từng Sprint.
+Trạng thái: Đã rà soát và đối chiếu ma trận yêu cầu chức năng (FR-01 đến FR-20) cho bản demo v1.0.0 (Sprint 1–4) và các cập nhật sau phát hành (PR #33, #34). Các quy tắc nghiệp vụ ở mục B.3–B.5 được chốt từ ngày 2026-10-08 và cập nhật bổ sung qua các đợt review (BR-34–BR-38 ngày 2026-10-10; BR-39–BR-41 ngày 2026-10-31; đặt lấy luôn PR #33; xác nhận đăng xuất PR #34). Ngưỡng NFR ở mục D dùng để đối chiếu kiểm thử trên môi trường đã công bố.
 
 ## Input
 - [Product Backlog](../Product-Backlog/PRODUCT_BACKLOG.md): User Story và Acceptance Criteria.
@@ -210,7 +210,32 @@ Mỗi chức năng liên kết story trong Product Backlog. Luồng chính/thay 
 | FR-18 | Cửa hàng hủy đơn | Quản lý, quầy | Hủy kèm lý do theo quyền; xử lý quota | BR-24, BR-30 | PB-21 |
 | FR-19 | Đánh dấu no-show | Quầy, quản lý | Liệt kê đơn READY quá hạn; đánh dấu NO_SHOW | BR-25 | PB-18 |
 | FR-20 | Theo dõi vận hành | Quản lý | Điểm bếp dự kiến làm trên công suất mỗi khoảng, số đơn mỗi khung nhận; danh sách đơn đang xử lý và đơn trễ; thống kê ngày theo nguồn và trạng thái, tỉ lệ tải bếp còn lại | BR-26, BR-39–BR-41 | PB-17, PB-22 |
+### C.1. Đối chiếu ma trận yêu cầu chức năng (FR-01 đến FR-20) và cập nhật sau v1.0.0
 
+Bảng dưới đây đối chiếu toàn bộ 20 yêu cầu chức năng trong SRS với Product Backlog, Sprint triển khai và trạng thái triển khai. Bản demo `v1.0.0` có 443 test backend và 151 test frontend. Các ghi chú về PR #33 và #34 mô tả thay đổi sau phát hành.
+
+| Mã FR | Chức năng | Story (PB) | Giai đoạn triển khai | Trạng thái triển khai | Ghi chú đối chiếu |
+|---|---|---|---|---|---|
+| FR-01 | Đăng ký tài khoản khách | PB-19 | Sprint 2 | Đã hoàn thành | Đáp ứng BR-31 (email/SĐT duy nhất, mật khẩu được băm theo NFR-06) |
+| FR-02 | Đăng nhập, đăng xuất | PB-01 | Sprint 1 (cập nhật PR #34) | Đã hoàn thành | Đáp ứng BR-32, BR-33; đã đồng bộ hộp thoại xác nhận đăng xuất cho 4 vai trò (PR #34) |
+| FR-03 | Quản lý tài khoản nhân viên | PB-20 | Sprint 3 | Đã hoàn thành | Tạo, khóa, mở khóa tài khoản quầy/bếp; khóa tài khoản vô hiệu hóa ngay phiên đang mở (BR-32) |
+| FR-04 | Quản lý món | PB-03 | Sprint 2 | Đã hoàn thành | Đáp ứng BR-01–BR-03, BR-05; giữ nhóm "Món khác" mặc định (migration V11) |
+| FR-05 | Xem menu | PB-02 | Sprint 1 | Đã hoàn thành | Khách vãng lai xem không cần đăng nhập (BR-34), hiển thị đúng tình trạng món (BR-04) |
+| FR-06 | Cấu hình giờ mở cửa và lịch bếp | PB-04, PB-22 | Sprint 2, Sprint 4 | Đã hoàn thành | Đã bổ sung cấu hình cửa sổ làm trước, trần đặt trước và giới hạn quầy (BR-39–BR-41, V12) |
+| FR-07 | Kiểm tra và giữ chỗ (lịch bếp) | PB-05, PB-22 | Sprint 1, Sprint 4 | Đã hoàn thành | Đã kiểm thử đồng thời hai kênh trên PostgreSQL (NFR-01) và white-box nhánh 8/8 |
+| FR-08 | Giỏ hàng | PB-06 | Sprint 1 | Đã hoàn thành | Lưu giỏ theo tài khoản trên trình duyệt, kiểm tra lại tình trạng món khi thêm (BR-04) |
+| FR-09 | Đặt pre-order | PB-07 | Sprint 1 (cập nhật PR #33) | Đã hoàn thành | Hỗ trợ chọn giờ nhận và "Đặt lấy luôn" chờ bếp xác nhận 60s (PR #33); chống trùng đơn (NFR-02) |
+| FR-10 | Đề xuất khung thay thế | PB-09 | Sprint 2 | Đã hoàn thành | Trả về tối đa 3 khung hợp lệ gần nhất khi khung chọn không đủ chỗ (BR-16) |
+| FR-11 | Xem đơn của khách | PB-08, PB-14 | Sprint 1, Sprint 3 | Đã hoàn thành | Trang đơn tự cập nhật mỗi 15 giây; đơn của khách khác trả 404 theo phân quyền (NFR-03) |
+| FR-12 | Khách hủy đơn | PB-10 | Sprint 3 (cập nhật PR #33) | Đã hoàn thành | Hủy và hoàn quota khi đang chờ xác nhận (PR #33) hoặc `CONFIRMED` đủ điều kiện BR-23 |
+| FR-13 | Tạo đơn walk-in | PB-11 | Sprint 2 | Đã hoàn thành | Dùng chung lịch bếp với pre-order, báo khung dự kiến và ghi nhận thanh toán khi xác nhận (BR-18–BR-20) |
+| FR-14 | Hàng chờ bếp | PB-12 | Sprint 1 (cập nhật PR #33) | Đã hoàn thành | Tách nhóm chờ xác nhận khỏi 3 nhóm sắp tới/cần chuẩn bị/đang làm, tự làm mới mỗi 5 giây (BR-21, BR-22) |
+| FR-15 | Cập nhật tiến độ | PB-13 | Sprint 1 (cập nhật PR #33) | Đã hoàn thành | Nhận/từ chối đơn chờ xác nhận (PR #33) và chuyển `CONFIRMED` → `PREPARING` → `READY` |
+| FR-16 | Ghi nhận thanh toán | PB-16 | Sprint 1 (làm thêm) | Đã hoàn thành | Chuyển `UNPAID` → `PAID` kèm phương thức tiền mặt/chuyển khoản tại quầy (BR-27, BR-28) |
+| FR-17 | Bàn giao | PB-15 | Sprint 1 (làm thêm) | Đã hoàn thành | Chỉ cho bàn giao đơn `READY`, đúng mã nhận và đã `PAID` (BR-29) |
+| FR-18 | Cửa hàng hủy đơn | PB-21 | Sprint 3 (cập nhật PR #33) | Đã hoàn thành | Bắt buộc nhập lý do, hỗ trợ hủy cả đơn `PENDING_CONFIRMATION` theo phân quyền (BR-24) |
+| FR-19 | Đánh dấu no-show | PB-18 | Sprint 3 | Đã hoàn thành | Liệt kê và đánh dấu tay `NO_SHOW` cho đơn `READY` quá giờ kết thúc khung + 30 phút (BR-25) |
+| FR-20 | Theo dõi vận hành | PB-17, PB-22 | Sprint 3, Sprint 4 | Đã hoàn thành | Hiển thị tải bếp dự kiến/còn lại, số đơn mỗi khung và danh sách đơn trễ (BR-26, BR-39–BR-41) |
 ## D. Non-functional Requirements / Constraints
 Ngưỡng dưới đây là **nháp**, sẽ chốt cùng cấu hình môi trường khi lập kế hoạch kiểm thử. Kết quả chỉ có giá trị cho đúng workload và môi trường đã công bố; không suy rộng thành năng lực production.
 
