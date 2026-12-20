@@ -28,13 +28,15 @@ export function AppShell() {
   const { count } = useCart()
 
   if (user?.role === 'KITCHEN' || user?.role === 'COUNTER') {
+    const staffLabel = user.displayName?.trim() || 'Nhân viên'
+
     return (
       <div className="app wide">
         <header className="k-top">
           <div className="k-top-inner">
             <span className="logo logo-snapbite">SB</span>
             <h1>{user.role === 'KITCHEN' ? 'Hàng chờ bếp' : 'Quầy'}</h1>
-            <span className="muted-light">{user.displayName}</span>
+            <span className="muted-light">{staffLabel}</span>
             <SignOutButton className="btn btn-dark" />
           </div>
         </header>
@@ -44,6 +46,8 @@ export function AppShell() {
       </div>
     )
   }
+
+  const cartBadgeText = count > 99 ? '99+' : String(count)
 
   return (
     <div className="app">
@@ -98,7 +102,7 @@ export function AppShell() {
             {user?.role === 'CUSTOMER' && (
               <Link className="cart-link" to="/cart" aria-label={`Giỏ hàng, ${count} phần`}>
                 <Icon name="bag" />
-                {count > 0 && <span className="badge">{count}</span>}
+                {count > 0 && <span className="badge">{cartBadgeText}</span>}
               </Link>
             )}
           </div>
