@@ -231,4 +231,10 @@ Lượt này xác nhận HTTPS với CA local. Cấp chứng chỉ công khai v�
 | Chromium, bốn phiên độc lập | Quản lý đổi giờ riêng hôm nay. Khách thấy giờ sớm nhất, thêm món và chọn khung. Bếp bắt đầu trước mốc 45 phút, báo giờ mới. Khách và quầy thấy cùng giờ. Sau khi đủ món, quầy ghi nhận tiền mặt và giao bằng mã nhận. |
 | Walk-in và tranh suất | Trên Chromium, quầy giữ suất, nhận mã rồi mới xác nhận đã nhận chuyển khoản. Bộ test API kiểm tra tranh công suất hai kênh, gửi lại cùng mã yêu cầu, từ chối gộp thu tiền vào bước giữ suất và chặn bàn giao đơn chưa trả. |
 | Hẹn lại và đánh dấu vắng | Test API cho đơn hẹn 12:00–12:15, bếp báo lại 12:35. Lúc 12:50 cả danh sách quầy và API đều chặn đánh dấu vắng. Từ 13:05 quầy có thể ghi nhận. |
-| Nâng cấp dữ liệu | Nâng cơ sở dữ liệu thử từ V12 lên V13, giữ được đơn đặt trước chưa thanh toán và đơn walk-in đã thu tiền mặt. Quầy mở 08:15 với cấu hình cũ 37 phút được chuyển thành giờ bếp 07:30. |
+| Nâng cấp dữ liệu | Trên nhánh lịch bếp trước tích hợp, nâng cơ sở dữ liệu thử từ V12 lên V13 (migration lịch bếp chuyển thành V14 khi tích hợp PR #33), giữ được đơn đặt trước chưa thanh toán và đơn walk-in đã thu tiền mặt. Quầy mở 08:15 với cấu hình cũ 37 phút được chuyển thành giờ bếp 07:30. |
+
+## Tích hợp #32 với #35 và #43 ngày 2026-12-20
+
+- PostgreSQL nhúng dùng V13 cho xác nhận đơn lấy ngay và V14 cho lịch bếp. Trước khi sửa mốc báo trễ, toàn bộ 452 test backend và 173 test frontend đạt. Frontend qua lint, kiểm tra định dạng và build.
+- Trên Chromium với dữ liệu thử riêng, khách đặt lấy ngay, bếp xác nhận rồi làm xong món, quầy thu tiền mặt và giao món. API của khách trả về `PICKED_UP`. Tài khoản bếp đổi mật khẩu, giữ phiên hiện tại và đăng nhập lại được bằng mật khẩu mới.
+- Sau khi sửa BR-26, chạy lại 59 test liên quan đến hàng chờ, đơn hàng và màn quản lý, tất cả đạt. Đơn lấy ngay khung 11:00–11:15 chưa trễ lúc 11:01, trễ lúc 11:15 nếu chưa sẵn sàng. Spotless và Checkstyle đạt sau khi chỉnh chú thích.

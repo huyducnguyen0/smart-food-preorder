@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { messageOf } from '../../api/errorMessages'
 import { ApiError } from '../../api/client'
 import {
@@ -47,6 +47,7 @@ function itemChangesOf(error: ApiError): ItemChange[] {
 export function CheckoutPage() {
   const { lines, total, reprice, clear } = useCart()
   const navigate = useNavigate()
+  const locationNotice = (useLocation().state as { notice?: string } | null)?.notice ?? null
   const [requestId] = useState(() => crypto.randomUUID())
   const [slots, setSlots] = useState<SlotsState>({ kind: 'loading' })
   const [selected, setSelected] = useState<string | null>(null)
@@ -174,8 +175,10 @@ export function CheckoutPage() {
     slots.kind === 'ready' ? slots.list.slots.find((s) => s.start === selected) : undefined
 
   return (
-    <div className="content">
+    <div className="content page-narrow">
       <h1>Chọn giờ nhận</h1>
+
+      {locationNotice && <Alert kind="warning">{locationNotice}</Alert>}
 
       {slots.kind === 'loading' && (
         <p className="muted center" role="status">
@@ -239,6 +242,20 @@ export function CheckoutPage() {
             Chọn khoảng 15 phút bạn sẽ đến quầy. Bếp dự kiến chuẩn bị xong từ đầu khung. Khung xám
             đã hết chỗ.
           </p>
+          <div className="slot-legend" aria-hidden="true">
+            <span className="slot-legend-item">
+              <span className="slot-dot slot-dot-open" />
+              Còn chỗ
+            </span>
+            <span className="slot-legend-item">
+              <span className="slot-dot slot-dot-selected" />
+              Đang chọn
+            </span>
+            <span className="slot-legend-item">
+              <span className="slot-dot slot-dot-full" />
+              Hết chỗ
+            </span>
+          </div>
           {groupByHour(slots.list.slots).map(([hour, hourSlots]) => (
             <section key={hour} aria-label={`${hour} giờ`}>
               <h2 className="slot-hour">{hour} giờ</h2>
@@ -262,25 +279,27 @@ export function CheckoutPage() {
         </>
       )}
 
-      <h2 className="section-title">Tóm tắt đơn</h2>
-      <ul className="summary">
-        {lines.map((line) => (
-          <li key={line.menuItemId}>
-            <span>
-              {line.quantity} × {line.name}
-            </span>
-            <span>{formatMoney(line.unitPrice * line.quantity)}</span>
-          </li>
-        ))}
-      </ul>
-      <dl className="cart-total">
-        <dt>Tổng cộng</dt>
-        <dd>{formatMoney(total)}</dd>
-      </dl>
-      <p className="muted">
-        {chosen ? `Nhận lúc ${slotRange(chosen.start, chosen.end)}. ` : ''}Thanh toán tại quầy khi
-        nhận món.
-      </p>
+      <div className="summary-card checkout-summary">
+        <h2 className="section-title">Tóm tắt đơn</h2>
+        <ul className="summary">
+          {lines.map((line) => (
+            <li key={line.menuItemId}>
+              <span>
+                {line.quantity} × {line.name}
+              </span>
+              <span>{formatMoney(line.unitPrice * line.quantity)}</span>
+            </li>
+          ))}
+        </ul>
+        <dl className="cart-total">
+          <dt>Tổng cộng</dt>
+          <dd>{formatMoney(total)}</dd>
+        </dl>
+        <p className="muted">
+          {chosen ? `Nhận lúc ${slotRange(chosen.start, chosen.end)}. ` : ''}Thanh toán tại quầy khi
+          nhận món.
+        </p>
+      </div>
 
       <div className="sticky-action">
         <button

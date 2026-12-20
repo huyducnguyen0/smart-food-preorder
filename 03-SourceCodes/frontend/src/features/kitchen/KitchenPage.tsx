@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { messageOf } from '../../api/errorMessages'
 import {
   completeOrder,
+  confirmOrder,
   reportEstimate,
   fetchKitchenQueue,
+  rejectOrder,
   startOrder,
   type KitchenOrder,
   type KitchenQueue,
@@ -12,8 +14,8 @@ import {
 import { Alert } from '../../components/Alert'
 import { timeOf } from '../../lib/orderLabels'
 
-/** UC-12 bước 3: tự làm mới mỗi 30 giây (UI Prototype mục 2). */
-export const REFRESH_MS = 30_000
+/** Tự làm mới mỗi 5 giây để bếp thấy kịp các yêu cầu đặt lấy ngay có hạn xác nhận 1 phút. */
+export const REFRESH_MS = 5_000
 
 type State =
   | { kind: 'loading' }
@@ -21,6 +23,121 @@ type State =
   | { kind: 'ready'; queue: KitchenQueue }
 
 type Action = 'start' | 'complete'
+
+function PendingOrderCard({
+  order,
+  busy,
+  onConfirm,
+  onReject,
+  onExpired,
+}: {
+  order: KitchenOrder
+  busy: boolean
+  onConfirm: (order: KitchenOrder) => void
+  onReject: (order: KitchenOrder, reason: string) => void
+  onExpired: () => void
+}) {
+  const [rejecting, setRejecting] = useState(false)
+  const [reason, setReason] = useState('')
+  const expiredNotified = useRef(false)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  const expiresMs = order.confirmExpiresAt ? Date.parse(order.confirmExpiresAt) : Number.NaN
+  const secondsLeft = Number.isFinite(expiresMs)
+    ? Math.max(0, Math.ceil((expiresMs - nowMs) / 1000))
+    : null
+
+  useEffect(() => {
+    if (!Number.isFinite(expiresMs)) return
+    if (secondsLeft !== null && secondsLeft <= 0) {
+      if (!expiredNotified.current) {
+        expiredNotified.current = true
+        onExpired()
+      }
+      return
+    }
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [expiresMs, secondsLeft, onExpired])
+
+  return (
+    <li className="k-card k-card-pending">
+      <div className="k-card-head">
+        <strong className="k-code">{order.pickupCode}</strong>
+        <span className="k-time">Dự kiến {timeOf(order.slotStart)}</span>
+        <span className="k-instant-badge">Lấy ngay</span>
+        {secondsLeft !== null && (
+          <span
+            className={`k-countdown-badge${secondsLeft <= 15 ? ' urgent' : ''}`}
+            role="timer"
+            aria-label={`Còn ${secondsLeft} giây để xác nhận đơn ${order.pickupCode}`}
+          >
+            Còn {secondsLeft}s
+          </span>
+        )}
+      </div>
+      <ul className="k-lines">
+        {order.lines.map((line) => (
+          <li key={line.name}>
+            <b>{line.quantity}</b> × {line.name}
+          </li>
+        ))}
+      </ul>
+      <span className="k-confirmed">Đặt lúc {timeOf(order.confirmedAt)}</span>
+      {rejecting ? (
+        <div className="k-reject-box">
+          <input
+            type="text"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Lý do từ chối (tùy chọn)"
+            aria-label={`Lý do từ chối đơn ${order.pickupCode}`}
+            disabled={busy}
+          />
+          <div className="k-pending-actions">
+            <button
+              type="button"
+              className="btn btn-danger btn-compact"
+              disabled={busy}
+              aria-label={`Xác nhận từ chối đơn ${order.pickupCode}`}
+              onClick={() => onReject(order, reason)}
+            >
+              Xác nhận từ chối
+            </button>
+            <button
+              type="button"
+              className="btn btn-compact"
+              disabled={busy}
+              onClick={() => setRejecting(false)}
+            >
+              Đóng
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="k-pending-actions">
+          <button
+            type="button"
+            className="btn btn-primary btn-compact"
+            disabled={busy}
+            aria-label={`Xác nhận đơn ${order.pickupCode}`}
+            onClick={() => onConfirm(order)}
+          >
+            Xác nhận nhận đơn
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger btn-compact"
+            disabled={busy}
+            aria-label={`Từ chối đơn ${order.pickupCode}`}
+            onClick={() => setRejecting(true)}
+          >
+            Từ chối
+          </button>
+        </div>
+      )}
+    </li>
+  )
+}
 
 function OrderCard({
   order,
@@ -133,9 +250,8 @@ function Column({
 }
 
 /**
- * UC-12.1 Hàng chờ bếp: đơn hôm nay chia ba nhóm Đang làm, Cần chuẩn bị, Sắp tới; đơn trễ có nhãn đỏ. Tự tải lại mỗi 30
- * giây và có nút "Tải lại". Bếp bấm "Bắt đầu" khi thực sự làm đơn (BR-21, BR-39) và "Hoàn tất" ở đơn đang làm
- * (UC-12.2). Đơn đổi trạng thái ở nơi khác thì báo và làm mới (E1).
+ * UC-12.1 Hàng chờ bếp: gồm nhóm Chờ bếp xác nhận (đơn đặt lấy ngay) và ba nhóm Đang làm, Cần chuẩn bị, Sắp tới; đơn
+ * trễ có nhãn đỏ. Tự tải lại mỗi 5 giây và có nút "Tải lại".
  */
 export function KitchenPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -171,14 +287,14 @@ export function KitchenPage() {
 
   const reload = useCallback(() => setTick((value) => value + 1), [])
 
-  const handleAction = useCallback(
-    async (order: KitchenOrder, action: Action) => {
+  const runOrderMutation = useCallback(
+    async (order: KitchenOrder, task: () => Promise<unknown>) => {
       setBusyId(order.id)
       setActionError(null)
       try {
-        await (action === 'start' ? startOrder(order.id) : completeOrder(order.id))
+        await task()
       } catch (error) {
-        // E1: trạng thái đơn đã khác với màn hình (hai bếp cùng bấm, màn hình cũ): báo rồi làm mới. Lỗi khác: báo, đơn không đổi.
+        // E1: trạng thái đơn đã khác với màn hình (hai bếp cùng bấm, màn hình cũ): báo rồi làm mới.
         setActionError(
           error instanceof ApiError && error.code === 'INVALID_STATUS_TRANSITION'
             ? `Đơn ${order.pickupCode} đã đổi trạng thái, danh sách đã được làm mới.`
@@ -192,29 +308,47 @@ export function KitchenPage() {
     [reload],
   )
 
-  async function handleEstimate(order: KitchenOrder, time: string) {
-    setBusyId(order.id)
-    setActionError(null)
-    try {
-      await reportEstimate(order.id, order.slotStart.slice(0, 10) + 'T' + time)
-      reload()
-    } catch (error) {
-      setActionError(error instanceof ApiError ? error.message : messageOf(error))
-    } finally {
-      setBusyId(null)
-    }
+  const handleAction = useCallback(
+    (order: KitchenOrder, action: Action) => {
+      void runOrderMutation(order, () =>
+        action === 'start' ? startOrder(order.id) : completeOrder(order.id),
+      )
+    },
+    [runOrderMutation],
+  )
+
+  const handleConfirm = useCallback(
+    (order: KitchenOrder) => {
+      void runOrderMutation(order, () => confirmOrder(order.id))
+    },
+    [runOrderMutation],
+  )
+
+  const handleReject = useCallback(
+    (order: KitchenOrder, reason: string) => {
+      void runOrderMutation(order, () => rejectOrder(order.id, reason))
+    },
+    [runOrderMutation],
+  )
+
+  function handleEstimate(order: KitchenOrder, time: string) {
+    void runOrderMutation(order, () =>
+      reportEstimate(order.id, order.slotStart.slice(0, 10) + 'T' + time),
+    )
   }
 
   const queue = state.kind === 'ready' ? state.queue : state.kind === 'error' ? state.queue : null
+  const pending = queue?.pendingConfirmation ?? []
   const empty =
-    queue !== null && queue.preparing.length + queue.dueSoon.length + queue.upcoming.length === 0
+    queue !== null &&
+    pending.length + queue.preparing.length + queue.dueSoon.length + queue.upcoming.length === 0
 
   return (
     <div className="k-page">
       <div className="k-bar">
         <span className="muted">
           {queue
-            ? `Cập nhật lúc ${timeOf(queue.serverTime)} · tự làm mới mỗi 30 giây`
+            ? `Cập nhật lúc ${timeOf(queue.serverTime)} · tự làm mới mỗi 5 giây`
             : 'Đang tải...'}
         </span>
         <button type="button" className="btn" onClick={reload}>
@@ -238,6 +372,26 @@ export function KitchenPage() {
       )}
 
       {queue && empty && <p className="empty">Chưa có đơn cần làm.</p>}
+
+      {queue && pending.length > 0 && (
+        <section className="k-pending-section" aria-label="Chờ bếp xác nhận">
+          <h2>
+            Chờ bếp xác nhận (Lấy ngay) <span className="k-count">({pending.length})</span>
+          </h2>
+          <ul className="k-pending-grid">
+            {pending.map((order) => (
+              <PendingOrderCard
+                key={order.id}
+                order={order}
+                busy={busyId !== null}
+                onConfirm={handleConfirm}
+                onReject={handleReject}
+                onExpired={reload}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {queue && !empty && (
         <div className="k-columns">

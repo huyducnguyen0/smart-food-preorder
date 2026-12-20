@@ -219,4 +219,4 @@ PlantUML, kiểu chung ở `../_style.iuml`; cách render như [Analysis Model](
 - T-16, T-24: bất biến ở mục 3 là điều kiện cần kiểm trong test.
 
 
-**Migration V13.** Bảng `store_day_hours` có khóa chính `service_date`, lưu giờ bếp vào ca và giờ mở/đóng quầy của từng ngày. Ngày chưa có dòng dùng giờ mặc định. Với cửa hàng đã hoạt động, V13 lấy giờ mở quầy trừ thời gian làm trước cũ, làm tròn xuống mốc 15 phút và giới hạn từ 00:00 để giữ ca đầu ngày. `orders.estimated_ready_at` lưu giờ địa phương dự kiến xong do bếp nhập, ban đầu là NULL. Đơn mới ở cả hai kênh bắt đầu chưa thanh toán.
+**Migration V14.** Bảng `store_day_hours` có khóa chính `service_date`, lưu giờ bếp vào ca và giờ mở/đóng quầy của từng ngày. Ngày chưa có dòng dùng giờ mặc định. Với cửa hàng đã hoạt động, V14 lấy giờ mở quầy trừ thời gian làm trước cũ, làm tròn xuống mốc 15 phút và giới hạn từ 00:00 để giữ ca đầu ngày. `orders.estimated_ready_at` lưu giờ địa phương dự kiến xong do bếp nhập, ban đầu là NULL. Đơn mới ở cả hai kênh bắt đầu chưa thanh toán.

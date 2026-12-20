@@ -232,5 +232,35 @@ describe('KitchenPage (UC-12.1)', () => {
         expect(screen.getByRole('button', { name: 'Hoàn tất đơn P4W9TD' })).toBeEnabled(),
       )
     })
+
+    it('đơn đặt lấy ngay hiện ở nhóm Chờ bếp xác nhận; bếp xác nhận hoặc từ chối kèm lý do được', async () => {
+      const pendingOrder: KitchenOrder = {
+        id: 50,
+        pickupCode: 'NOW777',
+        slotStart: '2031-03-05T10:30',
+        slotEnd: '2031-03-05T10:45',
+        source: 'PRE_ORDER',
+        confirmedAt: '2031-03-05T10:31:00+07:00',
+        late: false,
+        prepareFrom: '2031-03-05T10:30',
+        lines: [{ name: 'Burger bò', quantity: 1 }],
+      }
+      vi.mocked(kitchenApi.fetchKitchenQueue).mockResolvedValue({
+        ...queue,
+        pendingConfirmation: [pendingOrder],
+      })
+      vi.mocked(kitchenApi.confirmOrder).mockResolvedValue({ id: 50, status: 'CONFIRMED' })
+      vi.mocked(kitchenApi.rejectOrder).mockResolvedValue({ id: 50, status: 'CANCELLED' })
+
+      renderWithAuth(<KitchenPage />, { auth: { user: kitchen } })
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Xác nhận đơn NOW777' }))
+      expect(kitchenApi.confirmOrder).toHaveBeenCalledWith(50)
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Từ chối đơn NOW777' }))
+      await userEvent.type(screen.getByLabelText('Lý do từ chối đơn NOW777'), 'Bếp đang quá tải')
+      await userEvent.click(screen.getByRole('button', { name: 'Xác nhận từ chối đơn NOW777' }))
+      expect(kitchenApi.rejectOrder).toHaveBeenCalledWith(50, 'Bếp đang quá tải')
+    })
   })
 })

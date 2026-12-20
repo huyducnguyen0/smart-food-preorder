@@ -35,3 +35,11 @@ export function register(input: {
 }): Promise<CurrentUser> {
   return apiFetch<CurrentUser>('/api/auth/register', { method: 'POST', body: input })
 }
+
+/** PB-23: đổi mật khẩu của chính mình; phiên giữ nguyên. Sai mật khẩu hiện tại trả VALIDATION_ERROR kèm lỗi theo trường. */
+export function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  return apiFetch<void>('/api/auth/password', {
+    method: 'POST',
+    body: { currentPassword, newPassword },
+  })
+}

@@ -1,9 +1,10 @@
-import { Link, Navigate, Route, Routes } from 'react-router'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AppShell } from '../components/AppShell'
 import { AdminDashboardPage, AdminHubPage } from '../features/admin/AdminDashboardPage'
 import { AdminMenuPage } from '../features/admin/AdminMenuPage'
 import { AdminSlotsPage } from '../features/admin/AdminSlotsPage'
 import { AdminStaffPage } from '../features/admin/AdminStaffPage'
+import { AccountPage } from '../features/auth/AccountPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { useAuth } from '../features/auth/useAuth'
@@ -19,7 +20,9 @@ import { RequireRole } from './RequireRole'
 /** Trang chủ: nhân viên bếp vào thẳng hàng chờ bếp, người khác vào thực đơn (UI Prototype mục 2). */
 function Home() {
   const { user } = useAuth()
-  if (user?.role === 'KITCHEN') return <Navigate to="/kitchen" replace />
+  const { state } = useLocation()
+  // Khi đang đăng xuất, vai trò cũ còn tồn tại cho tới lúc API trả về.
+  if (user?.role === 'KITCHEN' && !state?.signingOut) return <Navigate to="/kitchen" replace />
   return <MenuPage />
 }
 
@@ -54,6 +57,14 @@ export function App() {
         <Route index element={<Home />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route
+          path="account"
+          element={
+            <RequireRole roles={['CUSTOMER', 'COUNTER', 'KITCHEN', 'MANAGER']}>
+              <AccountPage />
+            </RequireRole>
+          }
+        />
         <Route
           path="admin/menu"
           element={

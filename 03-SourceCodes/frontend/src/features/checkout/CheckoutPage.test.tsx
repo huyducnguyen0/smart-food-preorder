@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -265,7 +265,7 @@ describe('CheckoutPage', () => {
       })
       const view = renderCheckout()
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(text)
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(text))
       expect(screen.getByRole('link', { name: 'Về giỏ hàng' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Xác nhận đặt' })).toBeDisabled()
       view.unmount()

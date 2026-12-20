@@ -27,7 +27,13 @@ export function fetchSlots(lines: CartLineRequest[], signal?: AbortSignal): Prom
 }
 
 export type OrderStatus =
-  'CONFIRMED' | 'PREPARING' | 'READY' | 'PICKED_UP' | 'CANCELLED' | 'NO_SHOW'
+  | 'PENDING_CONFIRMATION'
+  | 'CONFIRMED'
+  | 'PREPARING'
+  | 'READY'
+  | 'PICKED_UP'
+  | 'CANCELLED'
+  | 'NO_SHOW'
 
 export type OrderLine = {
   menuItemId: number
@@ -53,6 +59,8 @@ export type OrderDetail = {
   cancelReason?: string | null
   /** Hạn khách tự hủy (BR-23); chỉ hủy được trước mốc này và khi cửa hàng chưa bắt đầu làm. */
   cancelDeadline?: string | null
+  /** Hạn bếp xác nhận đơn đặt lấy ngay (60 giây sau khi đặt); chỉ có khi đang PENDING_CONFIRMATION. */
+  confirmExpiresAt?: string | null
 }
 
 export type PlaceOrderRequest = {
@@ -65,6 +73,17 @@ export type PlaceOrderRequest = {
 /** UC-04 bước 7–11. Gửi lại cùng `requestId` trả lại đúng đơn đã tạo (A1). */
 export function placeOrder(request: PlaceOrderRequest): Promise<OrderDetail> {
   return apiFetch<OrderDetail>('/api/orders', { method: 'POST', body: request })
+}
+
+export type PlaceInstantOrderRequest = {
+  /** Mã yêu cầu của lần đặt lấy luôn; giữ nguyên khi gửi lại để chống tạo đơn trùng (BR-17). */
+  requestId: string
+  lines: { menuItemId: number; quantity: number; unitPrice: number }[]
+}
+
+/** Đặt nhanh 1 chạm ở khung sớm nhất còn đủ công suất bếp (không cần chọn khung giờ trước). */
+export function placeInstantOrder(request: PlaceInstantOrderRequest): Promise<OrderDetail> {
+  return apiFetch<OrderDetail>('/api/orders/instant', { method: 'POST', body: request })
 }
 
 /** Một món đã thay đổi so với giỏ, backend báo kèm lỗi ITEMS_CHANGED (UC-04 E7). */
@@ -93,7 +112,12 @@ export function fetchOrder(id: number, signal?: AbortSignal): Promise<OrderDetai
 
 /** Đơn còn có thể đổi trạng thái; đơn đã kết thúc thì không cần tự làm mới. */
 export function isOpenStatus(status: OrderStatus): boolean {
-  return status === 'CONFIRMED' || status === 'PREPARING' || status === 'READY'
+  return (
+    status === 'PENDING_CONFIRMATION' ||
+    status === 'CONFIRMED' ||
+    status === 'PREPARING' ||
+    status === 'READY'
+  )
 }
 
 /**
@@ -102,6 +126,16 @@ export function isOpenStatus(status: OrderStatus): boolean {
  */
 export function cancelMyOrder(id: number) {
   return apiFetch<{ id: number; status: OrderStatus }>(`/api/orders/${id}/cancel`, {
+    method: 'POST',
+  })
+}
+
+/**
+ * Hết 1 phút chờ bếp xác nhận (hoặc khách chuyển sang chọn khung giờ): hủy yêu cầu lấy ngay đang chờ và hoàn quota.
+ * Nếu bếp vừa xác nhận ở giây cuối, backend giữ đơn và trả lại trạng thái hiện tại.
+ */
+export function timeoutPendingOrder(id: number) {
+  return apiFetch<{ id: number; status: OrderStatus }>(`/api/orders/${id}/timeout`, {
     method: 'POST',
   })
 }

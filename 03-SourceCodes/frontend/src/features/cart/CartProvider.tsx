@@ -59,6 +59,15 @@ function CartStore({ userId, children }: { userId: number | null; children: Reac
     )
   }, [])
 
+  const restore = useCallback((items: CartLine[]) => {
+    setLines(
+      items.map((item) => ({
+        ...item,
+        quantity: Math.min(Math.max(Math.trunc(item.quantity), 1), MAX_QUANTITY),
+      })),
+    )
+  }, [])
+
   const clear = useCallback(() => setLines([]), [])
 
   const value = useMemo<CartContextValue>(
@@ -70,9 +79,10 @@ function CartStore({ userId, children }: { userId: number | null; children: Reac
       setQuantity,
       remove,
       reprice,
+      restore,
       clear,
     }),
-    [lines, add, setQuantity, remove, reprice, clear],
+    [lines, add, setQuantity, remove, reprice, restore, clear],
   )
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

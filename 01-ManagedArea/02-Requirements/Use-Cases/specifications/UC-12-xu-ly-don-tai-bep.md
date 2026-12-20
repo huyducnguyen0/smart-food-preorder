@@ -19,15 +19,16 @@ Nhân viên bếp đã đăng nhập (UC-02).
 ## Main Flow
 **UC-12.1 — Xem hàng chờ bếp**
 1. Nhân viên bếp: mở "Hàng chờ bếp".
-2. Hệ thống: hiển thị các đơn của **ngày hiện tại**, từ cả pre-order và walk-in (NT7), chia ba nhóm:
+2. Hệ thống hiển thị đơn của **ngày hiện tại** từ cả pre-order và walk-in (NT7). Đơn chờ xác nhận có nhóm riêng bên cạnh ba nhóm chế biến.
    | Nhóm | Đơn thuộc nhóm |
    |---|---|
+   | Chờ xác nhận | `PENDING_CONFIRMATION` với thời gian còn lại để bếp phản hồi |
    | Đang làm | Trạng thái `PREPARING` |
    | Cần chuẩn bị | `CONFIRMED` và đã đến giờ gợi ý theo BR-21 |
    | Sắp tới | `CONFIRMED` còn lại |
 
-   Trong mỗi nhóm, sắp theo giờ bắt đầu khung tăng dần; cùng khung thì theo thời điểm xác nhận (BR-22), không theo thời điểm tạo trên giao diện. Mỗi đơn hiển thị: mã nhận, khung nhận, nguồn (pre-order/walk-in), danh sách món và số lượng, thời điểm xác nhận. Đơn `CONFIRMED` hoặc `PREPARING` đã qua giờ bắt đầu khung (walk-in: giờ kết thúc khung, sửa đổi 2026-10-28) được **đánh dấu trễ** (BR-26), chỉ để hiển thị, không chặn thao tác.
-3. Hệ thống: danh sách phản ánh dữ liệu tại thời điểm tải; được làm mới khi bếp tải lại hoặc tự làm mới định kỳ (UI chọn tự làm mới mỗi 30 giây, xem [UI Prototype](../../../03-Design/UI-Prototype/README.md) mục 2).
+   Trong mỗi nhóm, sắp theo giờ bắt đầu khung tăng dần; cùng khung thì theo thời điểm xác nhận (BR-22), không theo thời điểm tạo trên giao diện. Mỗi đơn hiển thị: mã nhận, khung nhận, nguồn (pre-order/walk-in), danh sách món và số lượng, thời điểm xác nhận. Đơn `CONFIRMED` hoặc `PREPARING` đến mốc tính trễ (đầu khung với đơn hẹn giờ, cuối khung với đơn lấy ngay và đơn tại quầy) được **đánh dấu trễ** (BR-26), chỉ để hiển thị, không chặn thao tác.
+3. Màn hình tải lại danh sách mỗi 5 giây. Với đơn lấy ngay, bếp có 60 giây từ khi khách đặt để xác nhận hoặc từ chối. Xác nhận chuyển đơn sang `CONFIRMED`. Từ chối hoặc hết hạn chuyển đơn sang `CANCELLED` và trả lại quota.
 
 **UC-12.2 — Cập nhật tiến độ đơn**
 
@@ -40,7 +41,7 @@ Cập nhật theo **cả đơn**, không theo từng món (BR-22).
 
 ## Alternative Flow
 - **A1 — Hàng chờ trống** (bước 2): hiển thị "Chưa có đơn cần làm".
-- **E1 — Chuyển trạng thái không hợp lệ** (bước 5 hoặc 7): trạng thái hiện tại của đơn không còn như màn hình đang hiển thị. Ví dụ: hai nhân viên bếp cùng bấm "Bắt đầu" một đơn; đơn đã bị khách hoặc cửa hàng hủy; màn hình đã cũ. Hệ thống không thay đổi đơn, báo trạng thái hiện tại và làm mới hàng chờ. Chỉ các chuyển `CONFIRMED → PREPARING` và `PREPARING → READY` được phép cho bếp (SRS B.5).
+- **E1 — Chuyển trạng thái không hợp lệ** (bước 3, 5 hoặc 7). Nếu đơn đã hết hạn, bị hủy hoặc được người khác xử lý, hệ thống từ chối thao tác không còn hợp lệ và hiển thị trạng thái mới theo SRS B.5.
 - **E2 — Không phải nhân viên bếp** (bước 4–7): tài khoản vai trò khác gọi thao tác chuyển trạng thái. Hệ thống từ chối, không thay đổi đơn (BR-33, PB-13 AC3, NFR-03).
 - **E3 — Không tải được hàng chờ hoặc lỗi khi cập nhật** (bước 2, 5, 7): báo lỗi, cho thử lại; trạng thái đơn không đổi nếu cập nhật thất bại.
 - **E4 — Phiên đăng nhập hết hạn**: UC-02 E4.

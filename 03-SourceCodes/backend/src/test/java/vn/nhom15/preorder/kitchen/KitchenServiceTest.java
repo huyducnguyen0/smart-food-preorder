@@ -52,12 +52,13 @@ class KitchenServiceTest {
     @Test
     void preOrderIsLateFromTheMomentTheSlotStarts() {
         LocalDateTime end = SLOT.plusMinutes(15);
-        assertThat(LateRule.isLate(OrderStatus.CONFIRMED, OrderSource.PRE_ORDER, SLOT, end, SLOT.minusSeconds(1)))
+        assertThat(LateRule.isLate(
+                        OrderStatus.CONFIRMED, OrderSource.PRE_ORDER, false, SLOT, end, SLOT.minusSeconds(1)))
                 .isFalse();
         // BR-26: đã tới giờ bắt đầu khung là trễ
-        assertThat(LateRule.isLate(OrderStatus.CONFIRMED, OrderSource.PRE_ORDER, SLOT, end, SLOT))
+        assertThat(LateRule.isLate(OrderStatus.CONFIRMED, OrderSource.PRE_ORDER, false, SLOT, end, SLOT))
                 .isTrue();
-        assertThat(LateRule.isLate(OrderStatus.PREPARING, OrderSource.PRE_ORDER, SLOT, end, SLOT.plusMinutes(5)))
+        assertThat(LateRule.isLate(OrderStatus.PREPARING, OrderSource.PRE_ORDER, false, SLOT, end, SLOT.plusMinutes(5)))
                 .isTrue();
     }
 
@@ -65,11 +66,11 @@ class KitchenServiceTest {
     void walkInIsLateOnlyFromTheEndOfItsSlot() {
         // Walk-in được xếp vào khung đang diễn ra: chỉ trễ khi đã qua giờ kết thúc khung (quyết định 2026-10-28).
         LocalDateTime end = SLOT.plusMinutes(15);
-        assertThat(LateRule.isLate(OrderStatus.CONFIRMED, OrderSource.WALK_IN, SLOT, end, SLOT.plusMinutes(5)))
+        assertThat(LateRule.isLate(OrderStatus.CONFIRMED, OrderSource.WALK_IN, false, SLOT, end, SLOT.plusMinutes(5)))
                 .isFalse();
-        assertThat(LateRule.isLate(OrderStatus.PREPARING, OrderSource.WALK_IN, SLOT, end, end.minusSeconds(1)))
+        assertThat(LateRule.isLate(OrderStatus.PREPARING, OrderSource.WALK_IN, false, SLOT, end, end.minusSeconds(1)))
                 .isFalse();
-        assertThat(LateRule.isLate(OrderStatus.CONFIRMED, OrderSource.WALK_IN, SLOT, end, end))
+        assertThat(LateRule.isLate(OrderStatus.CONFIRMED, OrderSource.WALK_IN, false, SLOT, end, end))
                 .isTrue();
     }
 
@@ -79,7 +80,7 @@ class KitchenServiceTest {
         for (OrderStatus status :
                 new OrderStatus[] {OrderStatus.READY, OrderStatus.PICKED_UP, OrderStatus.CANCELLED, OrderStatus.NO_SHOW
                 }) {
-            assertThat(LateRule.isLate(status, OrderSource.PRE_ORDER, SLOT, SLOT.plusMinutes(15), later))
+            assertThat(LateRule.isLate(status, OrderSource.PRE_ORDER, false, SLOT, SLOT.plusMinutes(15), later))
                     .isFalse();
         }
     }

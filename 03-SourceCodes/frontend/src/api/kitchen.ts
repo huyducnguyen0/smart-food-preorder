@@ -15,24 +15,41 @@ export type KitchenOrder = {
   late: boolean
   /** Giờ gợi ý bắt đầu theo lịch bếp (BR-21). */
   prepareFrom: string
+  /** Hạn bếp xác nhận đơn đặt lấy ngay (60 giây sau khi đặt); chỉ có khi đang chờ xác nhận. */
+  confirmExpiresAt?: string | null
   estimatedReadyAt?: string | null
   lines: { name: string; quantity: number }[]
 }
 
 export type KitchenQueue = {
   serverTime: string
+  /** Đơn đặt lấy ngay đang chờ bếp xác nhận hoặc từ chối. */
+  pendingConfirmation?: KitchenOrder[]
   preparing: KitchenOrder[]
   dueSoon: KitchenOrder[]
   upcoming: KitchenOrder[]
 }
 
-/** UC-12.1: các đơn hôm nay chia ba nhóm. */
+/** UC-12.1: các đơn hôm nay (gồm nhóm chờ bếp xác nhận và ba nhóm chế biến). */
 export function fetchKitchenQueue(signal?: AbortSignal): Promise<KitchenQueue> {
   return apiFetch<KitchenQueue>('/api/kitchen/queue', { signal })
 }
 
 /** Kết quả chuyển trạng thái của bếp. */
-export type StatusChange = { id: number; status: 'PREPARING' | 'READY' }
+export type StatusChange = { id: number; status: 'CONFIRMED' | 'PREPARING' | 'READY' | 'CANCELLED' }
+
+/** Bếp xác nhận tiếp nhận đơn đặt lấy ngay: `PENDING_CONFIRMATION → CONFIRMED`. */
+export function confirmOrder(id: number): Promise<StatusChange> {
+  return apiFetch<StatusChange>(`/api/kitchen/orders/${id}/confirm`, { method: 'POST' })
+}
+
+/** Bếp từ chối đơn đặt lấy ngay: `PENDING_CONFIRMATION → CANCELLED` và hoàn quota. */
+export function rejectOrder(id: number, reason?: string): Promise<StatusChange> {
+  return apiFetch<StatusChange>(`/api/kitchen/orders/${id}/reject`, {
+    method: 'POST',
+    body: reason ? { reason } : {},
+  })
+}
 
 /** UC-12.2 bước 4–5: `CONFIRMED → PREPARING`. Đơn đã đổi trạng thái thì báo INVALID_STATUS_TRANSITION (E1). */
 export function startOrder(id: number): Promise<StatusChange> {
