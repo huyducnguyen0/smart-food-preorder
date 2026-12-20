@@ -47,6 +47,39 @@ const PATHS = {
       <path d="m4 7 8 6 8-6" />
     </>
   ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.8-3.8" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.5 2" />
+    </>
+  ),
+  utensils: (
+    <>
+      <path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18" />
+      <path d="M17 3v18M17 3c2.5 0 4 2 4 5s-1.5 5-4 5" />
+    </>
+  ),
+  zap: <path d="M13 2 4 14h7l-1 8 9-12h-7z" />,
+  chevronRight: <path d="m9 6 6 6-6 6" />,
+  sliders: (
+    <>
+      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="17" r="2" />
+    </>
+  ),
+  sparkles: (
+    <>
+      <path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z" />
+      <path d="M19 3v3M17.5 4.5h3M5 18v3M3.5 19.5h3" />
+    </>
+  ),
 }
 
 export type IconName = keyof typeof PATHS
