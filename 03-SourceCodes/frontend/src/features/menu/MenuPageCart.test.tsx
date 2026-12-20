@@ -68,7 +68,7 @@ describe('MenuPage — thêm vào giỏ (UC-04.1)', () => {
 
     await addBurger()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Burger bò vừa tạm hết')
+    expect(await screen.findByRole('status')).toHaveTextContent('Burger bò vừa tạm hết')
     expect(loadCart(customer.id)).toEqual([])
     expect(screen.queryByRole('link', { name: 'Xem giỏ' })).not.toBeInTheDocument()
     expect(menuApi.fetchMenu).toHaveBeenCalledTimes(2)
@@ -82,7 +82,7 @@ describe('MenuPage — thêm vào giỏ (UC-04.1)', () => {
 
     await addBurger()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('không còn trong thực đơn')
+    expect(await screen.findByRole('status')).toHaveTextContent('không còn trong thực đơn')
     expect(loadCart(customer.id)).toEqual([])
     expect(menuApi.fetchMenu).toHaveBeenCalledTimes(2)
   })
@@ -93,7 +93,7 @@ describe('MenuPage — thêm vào giỏ (UC-04.1)', () => {
 
     await addBurger()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('kết nối')
+    expect(await screen.findByRole('status')).toHaveTextContent('kết nối')
     expect(loadCart(customer.id)).toEqual([])
     expect(menuApi.fetchMenu).toHaveBeenCalledTimes(1)
   })

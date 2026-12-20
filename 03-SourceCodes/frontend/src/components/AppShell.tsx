@@ -36,7 +36,13 @@ export function AppShell() {
           <div className="k-top-inner">
             <span className="logo logo-snapbite">SB</span>
             <h1>{user.role === 'KITCHEN' ? 'Hàng chờ bếp' : 'Quầy'}</h1>
-            <span className="muted-light">{staffLabel}</span>
+            <Link
+              className="muted-light"
+              to="/account"
+              aria-label={`Tài khoản của tôi, ${staffLabel}`}
+            >
+              {staffLabel}
+            </Link>
             <SignOutButton className="btn btn-dark" />
           </div>
         </header>

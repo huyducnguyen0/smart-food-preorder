@@ -52,6 +52,15 @@ describe('AppShell', () => {
     expect(screen.getByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument()
   })
 
+  it('nhân viên bếp và quầy bấm tên ở đầu trang để vào trang Tôi', () => {
+    const { unmount } = renderWithAuth(<AppShell />, { auth: { user: kitchen } })
+    expect(screen.getByRole('link', { name: /Bếp Một/ })).toHaveAttribute('href', '/account')
+    unmount()
+
+    renderWithAuth(<AppShell />, { auth: { user: counterStaff } })
+    expect(screen.getByRole('link', { name: /Quầy Một/ })).toHaveAttribute('href', '/account')
+  })
+
   it('khách thấy biểu tượng giỏ kèm số phần; khách vãng lai và bếp không có giỏ', () => {
     saveCart(customer.id, [
       { menuItemId: 1, name: 'Burger bò', imageUrl: null, unitPrice: 45000, quantity: 2 },

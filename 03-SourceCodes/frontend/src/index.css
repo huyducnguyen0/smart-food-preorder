@@ -334,6 +334,10 @@ h1 {
   white-space: nowrap;
 }
 
+.k-top a.muted-light {
+  color: inherit;
+}
+
 .muted-light {
   opacity: 0.85;
   font-size: 14px;
@@ -2110,6 +2114,12 @@ h1 {
 
 .account-item .icon {
   color: var(--primary);
+}
+
+.account-password {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .account-logout {

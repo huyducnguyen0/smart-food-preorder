@@ -101,7 +101,13 @@ export function ConfirmDialog({
         <h2 id={titleId}>{title}</h2>
         <p className="muted">{children}</p>
         <div className="modal-actions">
-          <button ref={cancelRef} type="button" className="btn" disabled={busy} onClick={handleCancel}>
+          <button
+            ref={cancelRef}
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={handleCancel}
+          >
             {cancelLabel}
           </button>
           <button type="button" className="btn btn-danger" disabled={busy} onClick={handleConfirm}>
