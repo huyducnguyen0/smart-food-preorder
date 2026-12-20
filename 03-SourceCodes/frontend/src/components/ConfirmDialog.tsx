@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 type ConfirmDialogProps = {
   title: string
@@ -30,14 +30,17 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const titleId = useId()
   const cardRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const busyRef = useRef(busy)
   const onCancelRef = useRef(onCancel)
+  const onConfirmRef = useRef(onConfirm)
 
   useEffect(() => {
     busyRef.current = busy
     onCancelRef.current = onCancel
+    onConfirmRef.current = onConfirm
   })
 
   useEffect(() => {
@@ -77,29 +80,31 @@ export function ConfirmDialog({
     }
   }, [])
 
+  function handleConfirm() {
+    if (!busyRef.current) onConfirmRef.current()
+  }
+
+  function handleCancel() {
+    if (!busyRef.current) onCancelRef.current()
+  }
+
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onClick={() => {
-        if (!busy) onCancel()
-      }}
-    >
+    <div className="modal-backdrop" role="presentation" onClick={handleCancel}>
       <div
         ref={cardRef}
         className="modal-card"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="confirm-dialog-title"
+        aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 id="confirm-dialog-title">{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <p className="muted">{children}</p>
         <div className="modal-actions">
-          <button ref={cancelRef} type="button" className="btn" disabled={busy} onClick={onCancel}>
+          <button ref={cancelRef} type="button" className="btn" disabled={busy} onClick={handleCancel}>
             {cancelLabel}
           </button>
-          <button type="button" className="btn btn-danger" disabled={busy} onClick={onConfirm}>
+          <button type="button" className="btn btn-danger" disabled={busy} onClick={handleConfirm}>
             {busy && busyLabel ? busyLabel : confirmLabel}
           </button>
         </div>
