@@ -13,17 +13,24 @@ export function DishThumb({
   className?: string
   alt?: string
 }) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null)
-  const hasImage = Boolean(src) && failedSrc !== src
+  const normalizedSrc = src?.trim() || null
+  const [failedState, setFailedState] = useState<{ src: string | null; failed: boolean }>({
+    src: normalizedSrc,
+    failed: false,
+  })
 
-  if (hasImage && src) {
+  const isFailed = failedState.src === normalizedSrc && failedState.failed
+  const hasImage = Boolean(normalizedSrc) && !isFailed
+
+  if (hasImage && normalizedSrc) {
     return (
       <img
         className={className}
-        src={src}
+        src={normalizedSrc}
         alt={alt}
         loading="lazy"
-        onError={() => setFailedSrc(src)}
+        decoding="async"
+        onError={() => setFailedState({ src: normalizedSrc, failed: true })}
       />
     )
   }
