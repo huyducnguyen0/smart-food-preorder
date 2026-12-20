@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { messageOf } from '../../api/errorMessages'
 import { fetchMyOrders, isOpenStatus, type OrderSummary } from '../../api/orders'
 import { Alert } from '../../components/Alert'
+import { Icon } from '../../components/Icon'
 import { formatMoney } from '../../lib/format'
 import { dateOf, slotRange, STATUS_LABELS, STATUS_TONES } from '../../lib/orderLabels'
 import { usePolling } from '../../lib/usePolling'
@@ -52,7 +53,7 @@ export function OrdersPage() {
   )
 
   return (
-    <div className="content">
+    <div className="content page-narrow">
       <div className="page-head">
         <h1>Đơn của tôi</h1>
         {state.kind === 'ready' && (
@@ -78,7 +79,10 @@ export function OrdersPage() {
       )}
 
       {state.kind === 'ready' && state.orders.length === 0 && (
-        <div className="empty">
+        <div className="empty empty-card">
+          <span className="empty-icon" aria-hidden="true">
+            <Icon name="receipt" />
+          </span>
           <p>Bạn chưa có đơn.</p>
           <Link className="btn btn-primary" to="/">
             Xem thực đơn
@@ -90,7 +94,10 @@ export function OrdersPage() {
         <ul className="order-list">
           {state.orders.map((order) => (
             <li key={order.id}>
-              <Link className="order-card" to={`/orders/${order.id}`}>
+              <Link
+                className={`order-card order-tone-${STATUS_TONES[order.status]}`}
+                to={`/orders/${order.id}`}
+              >
                 <span className="order-code">{order.pickupCode}</span>
                 <span className="order-meta">
                   {dateOf(order.slotStart)} · {slotRange(order.slotStart, order.slotEnd)}

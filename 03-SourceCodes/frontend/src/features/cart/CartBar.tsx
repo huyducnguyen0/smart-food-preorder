@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { Alert } from '../../components/Alert'
+import { Icon } from '../../components/Icon'
 import { formatMoney } from '../../lib/format'
 import { useCart } from './useCart'
 import { useInstantOrder } from './useInstantOrder'
@@ -24,12 +25,17 @@ export function CartBar() {
         </div>
       )}
       <div className="cart-bar">
-        <span className="cart-bar-summary">
-          <b>{count} phần</b>
-          <small>{formatMoney(total)}</small>
-        </span>
+        <div className="cart-bar-info">
+          <span className="cart-bar-icon" aria-hidden="true">
+            <Icon name="bag" />
+          </span>
+          <span className="cart-bar-summary">
+            <b>{count} phần</b>
+            <small>{formatMoney(total)}</small>
+          </span>
+        </div>
         <div className="cart-bar-actions">
-          <Link className="btn btn-compact" to="/cart">
+          <Link className="btn btn-dark btn-compact" to="/cart">
             Xem giỏ
           </Link>
           <button
@@ -38,7 +44,8 @@ export function CartBar() {
             disabled={submitting}
             onClick={orderNow}
           >
-            {submitting ? 'Đang đặt...' : 'Đặt lấy luôn'}
+            <Icon name="zap" />
+            <span>{submitting ? 'Đang đặt...' : 'Đặt lấy luôn'}</span>
           </button>
         </div>
       </div>

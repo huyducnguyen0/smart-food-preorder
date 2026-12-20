@@ -27,7 +27,7 @@ export function AccountPage() {
   if (!user) return null
 
   return (
-    <div className="content account-page">
+    <div className="content page-narrow account-page">
       <section className="account-hero" aria-label="Thông tin tài khoản">
         <div className="account-avatar" aria-hidden="true">
           {initialsOf(user.displayName)}
@@ -43,15 +43,18 @@ export function AccountPage() {
           <>
             <Link className="account-item" to="/orders">
               <Icon name="receipt" />
-              <span>Đơn của tôi</span>
+              <span className="account-item-label">Đơn của tôi</span>
+              <Icon name="chevronRight" />
             </Link>
             <Link className="account-item" to="/cart">
               <Icon name="bag" />
-              <span>Giỏ hàng{count > 0 ? ` (${count})` : ''}</span>
+              <span className="account-item-label">Giỏ hàng{count > 0 ? ` (${count})` : ''}</span>
+              <Icon name="chevronRight" />
             </Link>
             <Link className="account-item" to="/">
               <Icon name="menu" />
-              <span>Thực đơn</span>
+              <span className="account-item-label">Thực đơn</span>
+              <Icon name="chevronRight" />
             </Link>
           </>
         )}
@@ -59,28 +62,33 @@ export function AccountPage() {
           <>
             <Link className="account-item" to="/admin">
               <Icon name="alert" />
-              <span>Theo dõi vận hành</span>
+              <span className="account-item-label">Theo dõi vận hành</span>
+              <Icon name="chevronRight" />
             </Link>
             <Link className="account-item" to="/counter">
               <Icon name="receipt" />
-              <span>Quầy phục vụ</span>
+              <span className="account-item-label">Quầy phục vụ</span>
+              <Icon name="chevronRight" />
             </Link>
             <Link className="account-item" to="/admin/manage">
               <Icon name="check" />
-              <span>Quản lý cửa hàng</span>
+              <span className="account-item-label">Quản lý cửa hàng</span>
+              <Icon name="chevronRight" />
             </Link>
           </>
         )}
         {user.role === 'COUNTER' && (
           <Link className="account-item" to="/counter">
             <Icon name="receipt" />
-            <span>Quầy phục vụ</span>
+            <span className="account-item-label">Quầy phục vụ</span>
+            <Icon name="chevronRight" />
           </Link>
         )}
         {user.role === 'KITCHEN' && (
           <Link className="account-item" to="/kitchen">
             <Icon name="menu" />
-            <span>Hàng chờ bếp</span>
+            <span className="account-item-label">Hàng chờ bếp</span>
+            <Icon name="chevronRight" />
           </Link>
         )}
       </nav>
